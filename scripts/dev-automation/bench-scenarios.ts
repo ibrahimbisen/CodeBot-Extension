@@ -122,18 +122,46 @@ function sidebarRowButton(context: ScenarioContext, name: string) {
     .first();
 }
 
+const CHAT_OF = `const chatOf = async (agentId) => {
+  const { tasks } = await window.codebot.agent.listTasks(agentId);
+  return tasks.find((task) => task.origin === "user") ?? tasks[0] ?? null;
+};`;
+
+function exactText(text: string): RegExp {
+  const escaped = text.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  return new RegExp(`^${escaped}$`, "u");
+}
+
 async function openAgent(context: ScenarioContext, agentId: string): Promise<void> {
-  const byId = context.page.locator(`[data-chat-id="${agentId}"] button`).first();
-  if ((await byId.count()) > 0) {
-    await byId.click();
-  } else {
-    const name = await context.evaluate<string>(
-      `window.codebot.agent.listAgents().then((agents) => agents.find((agent) => agent.id === ${json(agentId)})?.name ?? "")`,
-    );
-    if (!name) throw new Error(`No agent ${agentId} in the agent list.`);
-    await sidebarRowButton(context, name).click();
-  }
-  await context.page.locator('main[aria-label="Conversation"] .conversation-scroll').waitFor();
+  const chat = await context.evaluate<{ project: string; title: string } | null>(`(async (agentId) => {
+    ${CHAT_OF}
+    const projects = await window.codebot.projects.list();
+    const project = projects.find((one) => one.agentIds.includes(agentId));
+    const task = await chatOf(agentId);
+    return project && task ? { project: project.name, title: task.title } : null;
+  })(${json(agentId)})`);
+  if (!chat) throw new Error(`No project chat for agent ${agentId}.`);
+  const page = context.page;
+  await page
+    .locator(".project-row-main")
+    .filter({ has: page.locator(".project-row-name", { hasText: exactText(chat.project) }) })
+    .first()
+    .click();
+  await page
+    .locator(".project-chat-row-main")
+    .filter({ has: page.locator(".project-chat-title", { hasText: exactText(chat.title) }) })
+    .first()
+    .click();
+  await page.locator(CHAT_SCROLL).first().waitFor();
+}
+
+async function sendToChat(context: ScenarioContext, agentId: string, text: string): Promise<string[]> {
+  return context.evaluate<string[]>(`(async (agentId, text) => {
+    ${CHAT_OF}
+    const task = await chatOf(agentId);
+    const receipt = await window.codebot.agent.sendMessage(task ? { agentId, taskId: task.id, text } : { agentId, text });
+    return receipt.deliveries.map((one) => one.id);
+  })(${json(agentId)}, ${json(text)})`);
 }
 
 async function openChannel(context: ScenarioContext, name: string): Promise<void> {
@@ -148,13 +176,12 @@ interface SentDelivery {
 
 async function turnsEnded(context: ScenarioContext, deliveries: SentDelivery[]): Promise<boolean> {
   return context.evaluate<boolean>(`(async (sent) => {
-    for (const { agentId, id } of sent) {
-      const queue = await window.codebot.agent.listQueue(agentId);
-      const delivery = queue.deliveries.find((one) => one.id === id);
-      if (!delivery || ["queued", "starting", "running"].includes(delivery.status)) return false;
-      if (delivery.status !== "completed" && delivery.status !== "interrupted") continue;
-      const page = await window.codebot.agent.readConversationPage({ agentId, limit: 1 });
-      const last = page.messages[page.messages.length - 1];
+    ${CHAT_OF}
+    for (const agentId of new Set(sent.map((one) => one.agentId))) {
+      const task = await chatOf(agentId);
+      if (!task || task.state === "running" || task.state === "queued" || task.activeTurnId) return false;
+      const conversation = await window.codebot.agent.readTask({ agentId, taskId: task.id });
+      const last = conversation.messages[conversation.messages.length - 1];
       if (!last || last.source === "user" || last.status === "streaming") return false;
     }
     return true;
@@ -167,22 +194,21 @@ interface TurnOutcome {
 }
 
 async function lastReply(context: ScenarioContext, agentId: string): Promise<TurnOutcome> {
-  return context.evaluate<TurnOutcome>(`window.codebot.agent
-    .readConversationPage({ agentId: ${json(agentId)}, limit: 1 })
-    .then((page) => {
-      const last = page.messages[page.messages.length - 1];
-      const reply = last && last.source !== "user" ? last : null;
-      return { completed: reply?.status === "completed", characters: reply?.text.length ?? 0 };
-    })`);
+  return context.evaluate<TurnOutcome>(`(async (agentId) => {
+    ${CHAT_OF}
+    const task = await chatOf(agentId);
+    const conversation = task ? await window.codebot.agent.readTask({ agentId, taskId: task.id }) : { messages: [] };
+    const last = conversation.messages[conversation.messages.length - 1];
+    const reply = last && last.source !== "user" ? last : null;
+    return { completed: reply?.status === "completed", characters: reply?.text.length ?? 0 };
+  })(${json(agentId)})`);
 }
 
 async function runTurns(context: ScenarioContext, agentIds: string[], text: string): Promise<void> {
   const started = Date.now();
   const sent: SentDelivery[] = [];
   for (const agentId of agentIds) {
-    const deliveryIds = await context.evaluate<string[]>(
-      `window.codebot.agent.sendMessage(${json({ agentId, text })}).then((receipt) => receipt.deliveries.map((one) => one.id))`,
-    );
+    const deliveryIds = await sendToChat(context, agentId, text);
     for (const id of deliveryIds) sent.push({ agentId, id });
   }
   await poll(`${agentIds.length} turn(s) to finish`, TURN_TIMEOUT_MS, 2 * SECOND, () => turnsEnded(context, sent));
@@ -215,7 +241,7 @@ async function mainWindowCall(context: ScenarioContext, call: MainWindowAction):
   if (done !== true) throw new Error(`No app window to ${call}.`);
 }
 
-const CHAT_SCROLL = 'main[aria-label="Conversation"] .conversation-scroll';
+const CHAT_SCROLL = ".project-chat-panel .conversation-scroll";
 
 async function scrollThroughHistory(context: ScenarioContext) {
   let steps = 0;
@@ -455,7 +481,7 @@ function manyAgents(total: number, channelMembers: number): Scenario {
         },
       };
       await context.evaluate(`window.codebot.agent.channelCommand(${json(save)}).then(() => null)`);
-      await openChannel(context, channel.name);
+      await openAgent(context, direct[0] ?? agents[0] ?? "chief");
       await context.wait(5 * SECOND);
 
       const profile = process.env.CODEBOT_BENCH_PROFILE_STREAM === "1" && !profiled;
@@ -480,9 +506,7 @@ function manyAgents(total: number, channelMembers: number): Scenario {
 
       const sent: SentDelivery[] = [];
       for (const agentId of direct) {
-        const deliveryIds = await context.evaluate<string[]>(
-          `window.codebot.agent.sendMessage(${json({ agentId, text: SHORT_REPLY_PROMPT })}).then((receipt) => receipt.deliveries.map((one) => one.id))`,
-        );
+        const deliveryIds = await sendToChat(context, agentId, SHORT_REPLY_PROMPT);
         for (const id of deliveryIds) sent.push({ agentId, id });
       }
       for (const agentId of recipients) {
@@ -745,9 +769,7 @@ function fakeStream(plan: FakeStreamPlan): Scenario {
       const started = Date.now();
       const sent: SentDelivery[] = [];
       for (const agentId of agents) {
-        const deliveryIds = await context.evaluate<string[]>(
-          `window.codebot.agent.sendMessage(${json({ agentId, text: SHORT_REPLY_PROMPT })}).then((receipt) => receipt.deliveries.map((one) => one.id))`,
-        );
+        const deliveryIds = await sendToChat(context, agentId, SHORT_REPLY_PROMPT);
         for (const id of deliveryIds) sent.push({ agentId, id });
       }
       const sendMs = Date.now() - started;

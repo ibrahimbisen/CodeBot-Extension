@@ -13,6 +13,7 @@ import { ensureBenchAuthApi, signInBenchAccount } from "./bench-auth";
 import { checkBudget, parseBudget } from "./bench-budget";
 import { type BenchApp, launchBenchApp } from "./bench-launch";
 import { assertBenchBuild, PROBES_ENVIRONMENT, startProbes } from "./bench-probes";
+import { placeAgentsInProjects } from "./bench-projects";
 import { SCENARIOS, type Scenario, SECOND, type SeedPlan } from "./bench-scenarios";
 import {
   type BenchReport,
@@ -36,6 +37,7 @@ const logger = createCodeBotLogger("dev-bench", (line) => process.stderr.write(`
 const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const BENCH_ROOT = join(PROJECT_ROOT, ".codebot-build", "dev-automation", "bench");
 const READY_TIMEOUT_MS = 90_000;
+const AGENT_ROW = ".project-chat-row, .sidebar-agent-item";
 const CENTRAL_AUTH_FILE = "codebot-central-auth-v1.bin";
 const CHROMIUM_STATE_FILE = "Local State";
 
@@ -90,6 +92,8 @@ async function replaceProfile(plan: SeedPlan): Promise<void> {
       agentModel: BENCH_AGENT_MODEL,
       scale: plan.scale,
     });
+    const placement = await placeAgentsInProjects(profile, join(BENCH_ROOT, "project-folder"));
+    logger.info(`seeded ${placement.chats} chat(s) in ${placement.projects} project(s)`);
     return;
   }
   try {
@@ -151,7 +155,7 @@ async function connect(app: BenchApp): Promise<{ browser: Browser; page: Page }>
   if (await page.evaluate<boolean>(SKIP_LANGUAGE_STEP)) await page.reload();
   if (agentCount > 0) {
     try {
-      await page.locator(".sidebar-agent-item").first().waitFor({ state: "attached", timeout: READY_TIMEOUT_MS });
+      await page.locator(AGENT_ROW).first().waitFor({ state: "attached", timeout: READY_TIMEOUT_MS });
     } catch (error) {
       await writeFailureScreenshot(page, join(BENCH_ROOT, "snapshots", "agent-list-not-shown.png"));
       throw error;
@@ -266,7 +270,7 @@ async function writeFailureScreenshot(page: Page, path: string): Promise<void> {
   if (written) logger.info(`failure screenshot written to ${path}`);
   const rows = await page
     .evaluate<string[]>(
-      `[...document.querySelectorAll(".sidebar-agent-item")].map((row) => row.getAttribute("data-chat-id") ?? "(none)")`,
+      `[...document.querySelectorAll(${JSON.stringify(AGENT_ROW)})].map((row) => row.getAttribute("data-chat-id") ?? row.textContent ?? "(none)")`,
     )
     .catch(() => []);
   logger.info(`sidebar rows: ${rows.join(", ")}`);

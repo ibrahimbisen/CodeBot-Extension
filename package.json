@@ -1,8 +1,8 @@
 {
   "name": "codebot",
-  "productName": "CodeBot",
+  "productName": "OpenBot Code",
   "desktopName": "codebot.desktop",
-  "version": "0.79.0",
+  "version": "0.80.0",
   "description": "A local-first multi-agent desktop workspace for Codex, Claude, and Grok.",
   "author": {
     "name": "Norbert Bodziony",
@@ -598,6 +598,7 @@
     "verify:preload": "bun scripts/verify-preload-bundle.ts",
     "package": "bun run voice:prepare-runtime && bun run prepare:remote-desktop-runtime && bun run verify:remote-desktop-runtime && bun run prepare:cua-driver && bun run build && bun scripts/codebot/electron-builder.ts --dir --mac --config.mac.identity=null --config.mac.notarize=false",
     "verify:package": "bun scripts/verify-macos-package.ts",
+    "package:mac-local": "bun run build && bun scripts/codebot/electron-builder.ts --dir --mac --config.mac.identity=null --config.mac.notarize=false && sh scripts/install-local-mac.sh",
     "package:verify": "bun run package && bun run verify:package",
     "package:win": "bun run voice:prepare-runtime && bun scripts/prepare-remote-desktop-runtime.ts win32 x64 && bun run verify:remote-desktop-runtime --windows && bun scripts/install-cua-driver.ts win32 x64 && bun run build && bun scripts/codebot/electron-builder.ts --dir --win --x64 --publish never",
     "verify:package:win": "bun scripts/verify-windows-package.ts",

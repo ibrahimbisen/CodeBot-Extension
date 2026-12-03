@@ -90,19 +90,19 @@ export const STORY_AGENTS: ClientAgentSummary[] = [
 const STORY_MODELS: ClientAgentModelOption[] = [
   {
     provider: "claude",
-    id: "claude-haiku-5-5",
-    name: "Claude Haiku 5.5",
-    description: "Fast and efficient for everyday agent work.",
-    defaultReasoningEffort: "medium",
-    supportedReasoningEfforts: ["low", "medium", "high"],
-  },
-  {
-    provider: "claude",
     id: "claude-opus-5-5",
     name: "Claude Opus 5.5",
     description: "Most capable for complex, long-running work.",
     defaultReasoningEffort: "high",
     supportedReasoningEfforts: ["medium", "high"],
+  },
+  {
+    provider: "claude",
+    id: "claude-haiku-5-5",
+    name: "Claude Haiku 5.5",
+    description: "Fast and efficient for everyday agent work.",
+    defaultReasoningEffort: "medium",
+    supportedReasoningEfforts: ["low", "medium", "high"],
   },
   {
     provider: "codex",

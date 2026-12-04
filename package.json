@@ -422,6 +422,7 @@
     "test:agent-profile-accounts": "bun scripts/agent-profile-accounts-e2e.ts",
     "test:claude-usage-resume": "bun scripts/claude-usage-resume-e2e.ts",
     "test:claude-background-hold": "bun scripts/claude-background-hold-e2e.ts",
+    "test:claude-background-processes": "bun scripts/claude-background-processes-e2e.ts",
     "test:claude-turn-context": "bun scripts/claude-turn-context-e2e.ts",
     "test:folder-lock": "bun scripts/folder-lock-e2e.ts",
     "test:folder-lock-confinement": "bun scripts/folder-lock-confinement-e2e.ts",

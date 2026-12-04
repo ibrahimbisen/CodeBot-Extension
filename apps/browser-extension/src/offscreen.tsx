@@ -1,6 +1,6 @@
 import type { XReplyPayload } from "@codebot/contracts/browser-extension-x";
 import { isDynamicRecord } from "@codebot/contracts/runtime-values";
-import { formatLocale, loadLocale, resolveLocale } from "@codebot/i18n";
+import { formatLocale, resolveLocale } from "@codebot/i18n";
 import { currentText, TextProvider } from "@codebot/ui/text";
 import { render } from "@solidjs/web";
 import { type ClientBrowserLink, createClientBrowserLink } from "./client-browser-link";
@@ -33,13 +33,11 @@ useStorageArea({
 });
 
 const locale = resolveLocale("system", navigator.language);
-const started = loadLocale(locale)
-  .catch(() => undefined)
-  .then(() => {
-    const root = document.getElementById("root");
-    if (root)
-      render(() => <TextProvider locale={locale} formatLocale={formatLocale("system", navigator.language)} />, root);
-  });
+const started = Promise.resolve().then(() => {
+  const root = document.getElementById("root");
+  if (root)
+    render(() => <TextProvider locale={locale} formatLocale={formatLocale("system", navigator.language)} />, root);
+});
 
 interface Target {
   token: string;

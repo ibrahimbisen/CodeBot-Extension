@@ -44,6 +44,7 @@ import {
 import { SIDEBAR_PINS_CAPABILITY } from "@codebot/contracts/team-protocol/sidebar-pins-v1";
 import type { TeamProtocolV2Json } from "@codebot/contracts/team-protocol/v2";
 import { VOICE_TRANSCRIPTION_CAPABILITY } from "@codebot/contracts/team-protocol/voice-transcription-v1";
+import { preferredLanguageName } from "@codebot/i18n/languages";
 import { runTeamEffect } from "@codebot/team-client";
 import type { RemoteTeamEvent } from "@codebot/team-client/remote-peer";
 import { retryOperationIds } from "@codebot/team-client/retry-operation-id";
@@ -624,7 +625,11 @@ export function createWorkspace(
     const profile = {
       name: draft.name.trim(),
       description: draft.purpose.trim(),
-      initialMessage: createAgentInitialMessage(draft, has(AGENT_WELCOME_CAPABILITY)),
+      initialMessage: createAgentInitialMessage(
+        draft,
+        has(AGENT_WELCOME_CAPABILITY),
+        preferredLanguageName("system", navigator.language),
+      ),
       avatarSeed: draft.avatarSeed,
       avatarHue: draft.avatarHue,
       ...(withModel

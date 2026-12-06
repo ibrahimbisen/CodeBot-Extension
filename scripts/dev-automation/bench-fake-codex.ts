@@ -131,6 +131,8 @@ const threadFolders = new Map();
 const SLASH = process.env.CODEBOT_BENCH_CODEX_SLASH === "1";
 const SLASH_COMMANDS = ${JSON.stringify(SLASH_COMMANDS)};
 const REASONING_DELTAS = 40;
+const SUBAGENT_COUNT = 2;
+const SUBAGENT_MS = 20000;
 const COMMAND_COUNT = 5;
 const COMMAND_OUTPUT_DELTAS = 4;
 const MARKDOWN_PIECES = ${JSON.stringify(MARKDOWN_PIECES)};
@@ -149,6 +151,7 @@ const prefix = "p" + process.pid + "-";
 let buffer = "";
 let threads = 0;
 let turns = 0;
+let children = 0;
 let sideProcess = false;
 const running = new Map();
 process.stdout.on("error", (error) => {
@@ -164,6 +167,7 @@ const finish = (turnId, status) => {
   const item = { type: "agentMessage", id: turn.itemId, text: turn.text, phase: "final_answer" };
   write({ method: "item/completed", params: { threadId: turn.threadId, turnId, item } });
   write({ method: "turn/completed", params: { threadId: turn.threadId, turn: { id: turnId, status } } });
+  if (turn.children.length > 0) setTimeout(() => finishSubagents(turnId, turn.children), SUBAGENT_MS);
   log({
     turnEnded: turnId,
     threadId: turn.threadId,
@@ -225,6 +229,24 @@ const editSteps = (threadId, turnId) => {
     },
   ];
 };
+const subagentSteps = (threadId, turnId, turn) => {
+  const receivers = Array.from({ length: SUBAGENT_COUNT }, () => prefix + "child-" + (++children));
+  const spawn = { type: "collabAgentToolCall", id: "spawn-" + turnId, tool: "spawnAgent", status: "inProgress", senderThreadId: threadId, receiverThreadIds: [], prompt: "Check the project notes in the background.", model: "gpt-5.5", agentsStates: {} };
+  return [
+    () => write({ method: "item/started", params: { threadId, turnId, item: spawn } }),
+    () => {
+      const agentsStates = Object.fromEntries(receivers.map((child) => [child, { status: "running", message: null }]));
+      write({ method: "item/completed", params: { threadId, turnId, item: { ...spawn, status: "completed", receiverThreadIds: receivers, agentsStates } } });
+      for (const child of receivers) write({ method: "turn/started", params: { threadId: child, turn: { id: child + "-turn" } } });
+      turn.children = receivers;
+      log({ subagentsStarted: receivers, turnId, at: Date.now() });
+    },
+  ];
+};
+const finishSubagents = (turnId, receivers) => {
+  for (const child of receivers) write({ method: "turn/completed", params: { threadId: child, turn: { id: child + "-turn", status: "completed" } } });
+  log({ subagentsEnded: receivers, turnId, at: Date.now() });
+};
 let serverRequests = 0;
 const askSteps = (threadId, turnId, prompt) => {
   const steps = [];
@@ -254,7 +276,7 @@ const answered = (message) => {
 };
 const stream = (threadId, turnId, prompt) => {
   const itemId = "message-" + turnId;
-  const turn = { threadId, itemId, text: "", sent: 0, reasoningDeltas: 0, commandOutputDeltas: 0, timer: undefined, waiting: undefined };
+  const turn = { threadId, itemId, text: "", sent: 0, reasoningDeltas: 0, commandOutputDeltas: 0, timer: undefined, waiting: undefined, children: [] };
   running.set(turnId, turn);
   const startMessage = () => write({ method: "item/started", params: { threadId, turnId, item: { type: "agentMessage", id: itemId, text: "", phase: "final_answer" } } });
   const withSteps = prompt.includes("[steps]");
@@ -263,6 +285,7 @@ const stream = (threadId, turnId, prompt) => {
     ...(REASONING || withSteps ? reasoningSteps(threadId, turnId) : []),
     ...(COMMANDS || withSteps ? commandSteps(threadId, turnId) : []),
     ...(prompt.includes("[edit]") ? editSteps(threadId, turnId) : []),
+    ...(prompt.includes("[subagents]") ? subagentSteps(threadId, turnId, turn) : []),
   ];
   const tail = prompt.includes("[long-code]") ? ["\\n\\n\\u0060\\u0060\\u0060ts\\n" + LONG_CODE + "\\n\\u0060\\u0060\\u0060\\n"] : [];
   if (steps.length > 0) steps.push(startMessage);

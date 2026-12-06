@@ -56,7 +56,9 @@ export class InspectorClient {
       socket.once("open", () => resolve());
       socket.once("error", reject);
     });
-    return new InspectorClient(socket);
+    const client = new InspectorClient(socket);
+    await client.send("Runtime.enable");
+    return client;
   }
 
   #receive(raw: string): void {

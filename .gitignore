@@ -47,6 +47,7 @@ index-*.css
 /build/claude/
 /build/grok/
 /build/remote-desktop-runtime/
+/build/remote-desktop-service/
 /build/remote-desktop-release/
 Bots
 /Agents/

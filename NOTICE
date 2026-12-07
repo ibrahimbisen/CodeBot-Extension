@@ -9,6 +9,13 @@ OpenBot can download optional Codex, Claude, and Grok provider runtimes directly
 These optional runtimes are not included in the OpenBot application package. Their vendor licenses
 are installed with each downloaded runtime.
 
+The application package includes Sunshine (https://github.com/LizardByte/Sunshine) and Moonlight Web
+Stream (https://github.com/MrCreativ3001/moonlight-web-stream) as separate programs for remote desktop.
+They are licensed under the GNU General Public License, version 3. The package contains their license
+texts, their complete corresponding source code and the patches that change them, in
+resources/remote-desktop-runtime/licenses and resources/remote-desktop-runtime/sources. The licenses of
+the libraries that ship with them are in the same licenses folder.
+
 This product includes Blobatar 0.2.0.
 Copyright (c) 2026 Alain
 

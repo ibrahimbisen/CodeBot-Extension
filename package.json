@@ -501,6 +501,7 @@
     "test:explorer-files": "bun scripts/explorer-files-e2e.ts",
     "test:explorer-git": "bun scripts/explorer-git-e2e.ts",
     "test:team-webrtc-wire-parity": "bun scripts/team-webrtc-wire-parity-e2e.ts",
+    "test:remote-desktop-sound-monitors": "bun scripts/remote-desktop-sound-monitors-e2e.ts",
     "test:remote-viewer-proxy": "bun scripts/remote-viewer-proxy-e2e.ts",
     "test:server-safe-mode": "bun scripts/server-safe-mode-e2e.ts",
     "test:team-session-revoke": "bun scripts/team-session-revoke-e2e.ts",

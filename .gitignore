@@ -58,3 +58,4 @@ keys
 /TASKS.md
 
 .codebot/
+/remote/account.env

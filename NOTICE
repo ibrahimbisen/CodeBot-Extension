@@ -14,7 +14,9 @@ Stream (https://github.com/MrCreativ3001/moonlight-web-stream) as separate progr
 They are licensed under the GNU General Public License, version 3. The package contains their license
 texts, their complete corresponding source code and the patches that change them, in
 resources/remote-desktop-runtime/licenses and resources/remote-desktop-runtime/sources. The licenses of
-the libraries that ship with them are in the same licenses folder.
+the libraries that are built into them or ship with them (for example FFmpeg, x264, x265, SVT-AV1, Boost,
+OpenSSL, Opus, miniupnpc and the Rust crates of Moonlight Web Stream) are in the same licenses folder, under
+third-party, with a list in THIRD-PARTY-LICENSES.json.
 
 This product includes Blobatar 0.2.0.
 Copyright (c) 2026 Alain

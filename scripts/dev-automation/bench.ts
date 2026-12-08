@@ -152,7 +152,6 @@ async function connect(app: BenchApp): Promise<{ browser: Browser; page: Page }>
     page.evaluate<number>("window.codebot.agent.listAgents().then((agents) => agents.length)"),
   );
   await signInBenchAccount(page, logger);
-  if (await page.evaluate<boolean>(SKIP_LANGUAGE_STEP)) await page.reload();
   if (agentCount > 0) {
     try {
       await page.locator(AGENT_ROW).first().waitFor({ state: "attached", timeout: READY_TIMEOUT_MS });
@@ -163,13 +162,6 @@ async function connect(app: BenchApp): Promise<{ browser: Browser; page: Page }>
   }
   return { browser, page };
 }
-
-const SKIP_LANGUAGE_STEP = `(() => {
-  const key = "codebot:language-step-done";
-  if (window.localStorage.getItem(key) === "true") return false;
-  window.localStorage.setItem(key, "true");
-  return true;
-})()`;
 
 const RUNNING_ANIMATIONS = `(() => {
   const counts = new Map();

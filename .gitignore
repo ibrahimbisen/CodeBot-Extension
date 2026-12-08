@@ -47,6 +47,7 @@ index-*.css
 /build/claude/
 /build/grok/
 /build/remote-desktop-runtime/
+/build/remote-desktop-service/
 /build/remote-desktop-release/
 Bots
 /Agents/
@@ -58,6 +59,7 @@ keys
 /TASKS.md
 
 .codebot/
+/remote/account.env
 
 # Rust (build output lives outside the repo)
 /target

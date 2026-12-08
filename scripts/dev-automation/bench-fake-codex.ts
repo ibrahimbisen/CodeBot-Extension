@@ -131,6 +131,8 @@ const threadFolders = new Map();
 const SLASH = process.env.CODEBOT_BENCH_CODEX_SLASH === "1";
 const SLASH_COMMANDS = ${JSON.stringify(SLASH_COMMANDS)};
 const REASONING_DELTAS = 40;
+const SUBAGENT_COUNT = 2;
+const SUBAGENT_MS = 20000;
 const COMMAND_COUNT = 5;
 const COMMAND_OUTPUT_DELTAS = 4;
 const MARKDOWN_PIECES = ${JSON.stringify(MARKDOWN_PIECES)};
@@ -149,6 +151,7 @@ const prefix = "p" + process.pid + "-";
 let buffer = "";
 let threads = 0;
 let turns = 0;
+let children = 0;
 let sideProcess = false;
 const running = new Map();
 process.stdout.on("error", (error) => {
@@ -164,6 +167,7 @@ const finish = (turnId, status) => {
   const item = { type: "agentMessage", id: turn.itemId, text: turn.text, phase: "final_answer" };
   write({ method: "item/completed", params: { threadId: turn.threadId, turnId, item } });
   write({ method: "turn/completed", params: { threadId: turn.threadId, turn: { id: turnId, status } } });
+  if (turn.children.length > 0) setTimeout(() => finishSubagents(turnId, turn.children), SUBAGENT_MS);
   log({
     turnEnded: turnId,
     threadId: turn.threadId,
@@ -225,26 +229,75 @@ const editSteps = (threadId, turnId) => {
     },
   ];
 };
+const subagentSteps = (threadId, turnId, turn) => {
+  const receivers = Array.from({ length: SUBAGENT_COUNT }, () => prefix + "child-" + (++children));
+  const spawn = { type: "collabAgentToolCall", id: "spawn-" + turnId, tool: "spawnAgent", status: "inProgress", senderThreadId: threadId, receiverThreadIds: [], prompt: "Check the project notes in the background.", model: "gpt-5.5", agentsStates: {} };
+  return [
+    () => write({ method: "item/started", params: { threadId, turnId, item: spawn } }),
+    () => {
+      const agentsStates = Object.fromEntries(receivers.map((child) => [child, { status: "running", message: null }]));
+      write({ method: "item/completed", params: { threadId, turnId, item: { ...spawn, status: "completed", receiverThreadIds: receivers, agentsStates } } });
+      for (const child of receivers) write({ method: "turn/started", params: { threadId: child, turn: { id: child + "-turn" } } });
+      turn.children = receivers;
+      log({ subagentsStarted: receivers, turnId, at: Date.now() });
+    },
+  ];
+};
+const finishSubagents = (turnId, receivers) => {
+  for (const child of receivers) write({ method: "turn/completed", params: { threadId: child, turn: { id: child + "-turn", status: "completed" } } });
+  log({ subagentsEnded: receivers, turnId, at: Date.now() });
+};
+let serverRequests = 0;
+const askSteps = (threadId, turnId, prompt) => {
+  const steps = [];
+  if (prompt.includes("[approval]")) {
+    steps.push((turn) => {
+      turn.waiting = "fake-request-" + (++serverRequests);
+      write({ id: turn.waiting, method: "item/commandExecution/requestApproval", params: { threadId, turnId, itemId: "approval-" + turnId, command: "git push origin v1.0.0", cwd: "/tmp", reason: "Push the release tag so the build can start." } });
+      log({ serverRequest: turn.waiting, kind: "approval", turnId });
+    });
+  }
+  if (prompt.includes("[question]")) {
+    steps.push((turn) => {
+      turn.waiting = "fake-request-" + (++serverRequests);
+      const options = [{ label: "Official data", description: "Use the latest government dataset" }, { label: "Industry report", description: "Use the detailed paid report" }];
+      write({ id: turn.waiting, method: "item/tool/requestUserInput", params: { threadId, turnId, itemId: "question-" + turnId, questions: [{ id: "source", header: "Choose a source", question: "Which source should I use for the estimate?", isOther: true, isSecret: false, options }] } });
+      log({ serverRequest: turn.waiting, kind: "question", turnId });
+    });
+  }
+  return steps;
+};
+const answered = (message) => {
+  for (const turn of running.values()) {
+    if (turn.waiting !== message.id) continue;
+    turn.waiting = undefined;
+    log({ serverResponse: message.id, result: message.result ?? null, error: message.error ?? null });
+  }
+};
 const stream = (threadId, turnId, prompt) => {
   const itemId = "message-" + turnId;
-  const turn = { threadId, itemId, text: "", sent: 0, reasoningDeltas: 0, commandOutputDeltas: 0, timer: undefined };
+  const turn = { threadId, itemId, text: "", sent: 0, reasoningDeltas: 0, commandOutputDeltas: 0, timer: undefined, waiting: undefined, children: [] };
   running.set(turnId, turn);
   const startMessage = () => write({ method: "item/started", params: { threadId, turnId, item: { type: "agentMessage", id: itemId, text: "", phase: "final_answer" } } });
   const withSteps = prompt.includes("[steps]");
   const steps = [
+    ...askSteps(threadId, turnId, prompt),
     ...(REASONING || withSteps ? reasoningSteps(threadId, turnId) : []),
     ...(COMMANDS || withSteps ? commandSteps(threadId, turnId) : []),
     ...(prompt.includes("[edit]") ? editSteps(threadId, turnId) : []),
+    ...(prompt.includes("[subagents]") ? subagentSteps(threadId, turnId, turn) : []),
   ];
   const tail = prompt.includes("[long-code]") ? ["\\n\\n\\u0060\\u0060\\u0060ts\\n" + LONG_CODE + "\\n\\u0060\\u0060\\u0060\\n"] : [];
   if (steps.length > 0) steps.push(startMessage);
   else startMessage();
   log({ streamStarted: turnId, at: Date.now() });
-  const thirds = [Math.floor(DELTAS / 3), Math.floor((DELTAS * 2) / 3)];
+  const limit = prompt.includes("[short]") ? Math.min(DELTAS, 20) : DELTAS;
+  const thirds = [Math.floor(limit / 3), Math.floor((limit * 2) / 3)];
   turn.timer = setInterval(() => {
+    if (turn.waiting) return;
     const step = steps.shift();
     if (step) return step(turn);
-    if (turn.sent >= DELTAS) {
+    if (turn.sent >= limit) {
       const extra = tail.shift();
       if (extra === undefined) return finish(turnId, "completed");
       turn.text += extra;
@@ -334,6 +387,7 @@ process.stdin.on("data", (chunk) => {
     if (!line) continue;
     const message = JSON.parse(line);
     if (message.method && message.id !== undefined) answer(message);
+    else if (!message.method && message.id !== undefined) answered(message);
   }
 });
 process.stdin.on("end", () => process.exit(0));

@@ -1,5 +1,5 @@
 import "./extension.css";
-import { formatLocale, loadLocale, localeDirection, resolveLocale } from "@codebot/i18n";
+import { formatLocale, localeDirection, resolveLocale } from "@codebot/i18n";
 import { TextProvider } from "@codebot/ui/text";
 import { render } from "@solidjs/web";
 import { App } from "./App";
@@ -20,7 +20,6 @@ const applyScheme = () =>
 applyScheme();
 light.addEventListener("change", applyScheme);
 
-await loadLocale(locale).catch(() => undefined);
 render(
   () => (
     <TextProvider locale={locale} formatLocale={formatLocale("system", navigator.language)}>

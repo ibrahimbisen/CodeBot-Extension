@@ -3,7 +3,6 @@ import tailwindcss from "@tailwindcss/vite";
 import { build, defineConfig, type Plugin } from "vite";
 import rootPackage from "../../package.json" with { type: "json" };
 import { X_PAGE_RULES_ROUTE } from "../../packages/contracts/src/browser-extension-x";
-import { lazyLanguageCatalogs } from "../../packages/i18n/src/vite-plugin";
 
 const PRODUCTION_API_URL = "https://api.codebot.example";
 const PRODUCTION_WEB_URL = "https://codebot.example";
@@ -129,7 +128,6 @@ export default defineConfig(({ mode }) => {
       },
     },
     plugins: [
-      lazyLanguageCatalogs(),
       tailwindcss(),
       solidPlugin(),
       extensionManifest(apiUrl, webUrl, development),

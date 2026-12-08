@@ -41,7 +41,8 @@
       "!src/renderer/src/vendor",
       "!packages/whatsapp/vendor",
       "!vendor/live-editor",
-      "!marketplace/production-catalog/bundles"
+      "!marketplace/production-catalog/bundles",
+      "!!resources/project-template"
     ]
   },
   "formatter": {

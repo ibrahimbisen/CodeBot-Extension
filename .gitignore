@@ -58,3 +58,6 @@ keys
 /TASKS.md
 
 .codebot/
+
+# Rust (build output lives outside the repo)
+/target

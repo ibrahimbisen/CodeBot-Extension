@@ -200,6 +200,7 @@
     "storybook": "bun scripts/dev-storybook.ts",
     "build-storybook": "storybook build",
     "typecheck:node": "bun scripts/type-checker.ts --noEmit -p tsconfig.node.json",
+    "typecheck:rust-bridge": "bun scripts/type-checker.ts --noEmit -p tsconfig.rust-bridge.json",
     "typecheck:renderer": "bun scripts/type-checker.ts --noEmit -p tsconfig.web.json",
     "typecheck:storybook": "bun scripts/type-checker.ts --noEmit -p tsconfig.storybook.json",
     "typecheck:api": "bun run --cwd apps/auth-api typecheck",

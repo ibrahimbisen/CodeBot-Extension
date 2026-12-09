@@ -43,6 +43,7 @@ index-*.css
 .claude/settings.local.json
 /build/cloudflared/
 /build/rust-bin/
+/build/tauri-bin/
 /build/cua-driver/
 /build/codex/
 /build/claude/

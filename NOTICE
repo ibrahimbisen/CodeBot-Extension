@@ -258,3 +258,29 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+The project template (resources/project-template, and project-template in the application package)
+is copied into a project folder that has no CLAUDE.md and no .claude folder. Its .claude/skills folder
+includes these third-party skills without change. Each skill folder holds the full license text.
+
+- brainstorming, dispatching-parallel-agents, executing-plans, finishing-a-development-branch,
+  receiving-code-review, requesting-code-review, subagent-driven-development, systematic-debugging,
+  test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion,
+  writing-plans and writing-skills, from Superpowers (https://github.com/obra/superpowers).
+  Copyright (c) 2025 Jesse Vincent. MIT License.
+- ad-creative, ai-seo, copywriting, cro, marketing-psychology, programmatic-seo and seo-audit, from
+  Marketing Skills (https://github.com/coreyhaines31/marketingskills).
+  Copyright (c) 2025 Corey Haines. MIT License.
+- aar-loop, from AAR Loop (https://github.com/coopersimson96/aar-loop).
+  Copyright (c) 2026 Cooper Simson. MIT License.
+- canvas-design, frontend-design, mcp-builder, skill-creator and webapp-testing, from Anthropic Agent
+  Skills (https://github.com/anthropics/skills). Copyright Anthropic, PBC. Licensed under the Apache
+  License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). The fonts in
+  canvas-design/canvas-fonts are licensed under the SIL Open Font License, Version 1.1; each font
+  family has its license text next to it.
+- a11y-debugging, chrome-devtools, debug-optimize-lcp, memory-leak-debugging and troubleshooting, from
+  Chrome DevTools MCP (https://github.com/ChromeDevTools/chrome-devtools-mcp). Copyright Google LLC.
+  Licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+- modern-web-guidance, from Modern Web Guidance (https://github.com/GoogleChrome/modern-web-guidance).
+  Copyright Google LLC. Licensed under the Apache License, Version 2.0
+  (https://www.apache.org/licenses/LICENSE-2.0).

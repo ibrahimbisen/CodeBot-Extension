@@ -42,7 +42,19 @@
       "!packages/whatsapp/vendor",
       "!vendor/live-editor",
       "!marketplace/production-catalog/bundles",
-      "!!resources/project-template"
+      "!!resources/project-template",
+      "!!target",
+      "!!crates/tauri-shell/gen",
+      "!!tests/conformance/fixtures",
+      "!!tests/conformance/catalog-data",
+      "!crates/**/src/**/*.json",
+      "!crates/**/src/**/*.js",
+      "!crates/**/tools",
+      "!crates/team/data",
+      "!!crates/**/tests",
+      "!!crates/**/fixtures",
+      "!!crates/**/golden",
+      "!!crates/browser-spike"
     ]
   },
   "formatter": {

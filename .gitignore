@@ -62,6 +62,7 @@ keys
 
 .codebot/
 /remote/account.env
+/remote/turn-tls/
 
 # Rust (build output lives outside the repo)
 /target

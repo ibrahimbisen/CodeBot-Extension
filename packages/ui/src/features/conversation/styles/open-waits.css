@@ -1,0 +1,70 @@
+.open-waits .task-list-title-name {
+  font-weight: var(--codebot-weight-medium);
+}
+
+.open-waits .task-list-count {
+  color: var(--codebot-warning-text);
+  font-size: var(--codebot-text-sm);
+}
+
+.open-waits .task-list-items:has(> :nth-child(7)) {
+  grid-auto-rows: max-content;
+  max-height: 325px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.open-waits-row {
+  align-items: flex-start;
+}
+
+.open-waits-row-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: var(--codebot-space-0-5);
+}
+
+.open-waits-row-note {
+  overflow: hidden;
+  color: var(--codebot-text-primary);
+  font-size: var(--codebot-text-md);
+  line-height: var(--codebot-leading-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.open-waits-row-meta {
+  display: flex;
+  min-width: 0;
+  gap: var(--codebot-space-1);
+  color: var(--codebot-text-muted);
+  font-size: var(--codebot-text-sm);
+  line-height: var(--codebot-leading-sm);
+  white-space: nowrap;
+}
+
+.open-waits-row-request {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--codebot-text-dim);
+  text-overflow: ellipsis;
+}
+
+[data-wait-state="resuming"] .open-waits-row-state {
+  color: var(--codebot-text-primary);
+  animation: task-list-pulse 1.6s ease-in-out infinite;
+  animation-play-state: var(--task-list-play-state, running);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-wait-state="resuming"] .open-waits-row-state {
+    animation: none;
+  }
+}
+
+.open-waits-menu {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  color: var(--codebot-text-muted);
+}

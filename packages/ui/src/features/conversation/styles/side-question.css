@@ -1,0 +1,45 @@
+.side-question-empty {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--codebot-space-1-5);
+  padding: var(--codebot-space-8) var(--codebot-space-4);
+  text-align: center;
+}
+
+.side-question-empty > svg {
+  width: var(--codebot-icon-lg);
+  height: var(--codebot-icon-lg);
+  margin-bottom: var(--codebot-space-1);
+  color: var(--codebot-text-muted);
+  stroke-width: var(--codebot-icon-stroke-lg);
+}
+
+.side-question-empty > strong {
+  color: var(--codebot-text-secondary);
+  font-size: var(--codebot-text-md);
+  font-weight: 500;
+}
+
+.side-question-empty > p {
+  max-width: 320px;
+  margin: 0;
+  color: var(--codebot-text-muted);
+  font-size: var(--codebot-text-sm);
+  line-height: var(--codebot-leading-sm);
+}
+
+.side-question-composer.composer[data-compact] {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.side-question-composer.composer[data-compact] > .composer-input-label {
+  grid-column: 1;
+}
+
+.side-question-composer.composer[data-compact] .composer-primary-actions {
+  grid-column: 2;
+}

@@ -1,0 +1,219 @@
+button {
+  cursor: pointer;
+}
+
+button:not(.ui-button):focus-visible,
+input:not(.ui-input):focus-visible,
+textarea:not(.ui-textarea):focus-visible {
+  outline: 2px solid var(--codebot-border-focus);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--codebot-accent-strong);
+}
+
+* {
+  scrollbar-width: none;
+}
+
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto;
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
+}
+
+.scroll-fade-top:not(.scroll-fade-bottom) {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--codebot-text-primary) 18px,
+    var(--codebot-text-primary) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--codebot-text-primary) 18px,
+    var(--codebot-text-primary) 100%
+  );
+}
+
+.scroll-fade-bottom:not(.scroll-fade-top) {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    var(--codebot-text-primary) 0,
+    var(--codebot-text-primary) calc(100% - 18px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    var(--codebot-text-primary) 0,
+    var(--codebot-text-primary) calc(100% - 18px),
+    transparent 100%
+  );
+}
+
+.scroll-fade-top.scroll-fade-bottom {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--codebot-text-primary) 18px,
+    var(--codebot-text-primary) calc(100% - 18px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--codebot-text-primary) 18px,
+    var(--codebot-text-primary) calc(100% - 18px),
+    transparent 100%
+  );
+}
+
+body,
+.account-login-screen,
+.initial-setup-screen,
+.app-frame,
+.conversation-panel,
+.direct-conversation {
+  background: var(--codebot-bg-canvas);
+}
+
+.panel-edge,
+.direct-conversation-header,
+.remote-desktop-header,
+.settings-panel,
+.browser-panel,
+.remote-desktop-workspace,
+.provider-picker-list {
+  border-color: var(--codebot-border);
+}
+
+.search-field,
+.composer,
+.direct-composer,
+.settings-field input,
+.settings-field textarea,
+.settings-field select,
+.setup-remote-form input,
+.setup-remote-form textarea,
+.account-login-form input {
+  border-color: var(--codebot-border);
+  background: var(--codebot-bg-surface);
+  color: var(--codebot-text-primary);
+}
+
+.search-field:focus-within,
+.composer:focus-within,
+.direct-composer:focus-within,
+.settings-field input:focus,
+.settings-field textarea:focus,
+.settings-field select:focus,
+.setup-remote-form input:focus,
+.setup-remote-form textarea:focus,
+.account-login-form input:focus {
+  border-color: var(--codebot-border-focus);
+  background: var(--codebot-bg-surface-raised);
+}
+
+.search-field input::placeholder,
+.composer-editor-placeholder,
+.direct-composer textarea::placeholder,
+.settings-field input::placeholder,
+.settings-field textarea::placeholder,
+.setup-remote-form input::placeholder,
+.setup-remote-form textarea::placeholder,
+.account-login-form input::placeholder {
+  color: var(--codebot-text-placeholder);
+}
+
+.provider-picker-option-selected,
+.provider-model-option-selected {
+  border-color: var(--codebot-border-focus);
+  background: var(--codebot-accent-soft);
+  color: var(--codebot-text-primary);
+}
+
+.provider-picker-option,
+.provider-model-option {
+  border-color: var(--codebot-border);
+  background: var(--codebot-bg-control);
+  color: var(--codebot-text-secondary);
+}
+
+.provider-picker-option:hover:not(.provider-picker-option-unavailable),
+.provider-picker-option:focus-within,
+.provider-model-option:hover,
+.provider-model-option:focus-visible {
+  background: var(--codebot-bg-control-hover);
+  color: var(--codebot-text-primary);
+}
+
+.voice-button,
+.voice-button-active,
+.initial-setup-save,
+.account-login-primary {
+  background: var(--codebot-surface-light);
+  color: var(--codebot-text-on-light);
+}
+
+.voice-button:hover,
+.voice-button-active:hover,
+.initial-setup-save:hover:not(:disabled),
+.account-login-primary:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--codebot-text-primary);
+  color: var(--codebot-text-on-light);
+}
+
+.remote-desktop-overlay > button,
+.remote-desktop-overlay > button:hover {
+  border-color: var(--codebot-border-strong);
+  background: var(--codebot-bg-control-hover);
+  color: var(--codebot-text-primary);
+}
+
+.remote-desktop-overlay > button:hover {
+  background: var(--codebot-bg-control-active);
+}
+
+.account-login-error,
+.initial-setup-error {
+  border-color: var(--codebot-danger-soft);
+  background: var(--codebot-danger-soft);
+  color: var(--codebot-danger);
+}
+
+.setup-route-button,
+.setup-route-icon,
+.setup-remote-form input,
+.setup-remote-form textarea {
+  border-color: var(--codebot-border);
+  background: var(--codebot-bg-surface);
+}
+
+.setup-route-button:hover,
+.setup-route-button:focus-visible {
+  border-color: var(--codebot-border-focus);
+  background: var(--codebot-bg-surface-raised);
+}
+
+.setup-route-icon-local i,
+.provider-picker-status-available i {
+  color: var(--codebot-success);
+}
+
+.account-login-development-code,
+.provider-picker-status-sign-in-required i,
+.provider-picker-status-outdated i {
+  color: var(--codebot-warning);
+}

@@ -1,0 +1,91 @@
+import { ConfirmDialog } from "@codebot/ui";
+import { Show } from "solid-js";
+import { useText } from "../../text";
+import { AgentAvatar } from "../agents/AgentAvatar";
+import { ChannelAvatar } from "../channels/ChannelAvatar";
+import { sidebarArchivedInSection } from "./sidebar-archived";
+import { useSidebarScope } from "./sidebar-scope";
+
+export function SidebarDialogs() {
+  const {
+    closeDelete,
+    confirmDelete,
+    confirmSectionDelete,
+    deleteError,
+    deleteTarget,
+    channelDeleteTarget,
+    deleting,
+    props,
+    sectionDeleteTarget,
+  } = useSidebarScope();
+  const { t } = useText();
+  const shared = {
+    get confirmLabel() {
+      return t("common.delete");
+    },
+    get pendingLabel() {
+      return t("sidebar.delete.pending");
+    },
+    onCancel: closeDelete,
+  };
+  return (
+    <>
+      <Show when={deleteTarget()}>
+        {(agent) => (
+          <ConfirmDialog
+            {...shared}
+            open
+            pending={deleting()}
+            error={deleteError()}
+            media={<AgentAvatar agent={agent()} style={{ width: "44px", height: "44px" }} />}
+            title={t("sidebar.delete.title", { name: agent().name })}
+            description={t("sidebar.delete.agentDescription")}
+            onConfirm={confirmDelete}
+          />
+        )}
+      </Show>
+
+      <Show when={channelDeleteTarget()}>
+        {(channel) => (
+          <ConfirmDialog
+            {...shared}
+            open
+            pending={deleting()}
+            error={deleteError()}
+            media={
+              <ChannelAvatar
+                members={channel().members}
+                agents={props.agents}
+                layout="cluster"
+                icon={channel().icon}
+                imageUrl={channel().imageUrl}
+              />
+            }
+            title={t("sidebar.delete.title", { name: channel().name })}
+            description={t("sidebar.delete.channelDescription")}
+            onConfirm={confirmDelete}
+          />
+        )}
+      </Show>
+
+      <Show when={sectionDeleteTarget()}>
+        {(section) => (
+          <ConfirmDialog
+            {...shared}
+            open
+            pending={deleting()}
+            error={deleteError()}
+            title={t("sidebar.delete.title", { name: section().name })}
+            description={(() => {
+              const archived = sidebarArchivedInSection(props.archivedAgents, props.layout, section().id).length;
+              return archived > 0
+                ? `${t("sidebar.delete.sectionDescription")} ${t("sidebar.delete.sectionArchived", { count: archived })}`
+                : t("sidebar.delete.sectionDescription");
+            })()}
+            onConfirm={confirmSectionDelete}
+          />
+        )}
+      </Show>
+    </>
+  );
+}

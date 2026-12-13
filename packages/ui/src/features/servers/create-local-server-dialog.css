@@ -1,0 +1,54 @@
+.create-local-server-dialog {
+  width: min(400px, 100%);
+  max-height: calc(100dvh - var(--codebot-space-6) * 2);
+  overflow-y: auto;
+  outline: 0;
+  border-radius: var(--codebot-radius-xl);
+  background: var(--codebot-bg-control);
+  padding: var(--codebot-space-6);
+  color: var(--codebot-text-primary);
+  animation: create-local-server-dialog-in var(--codebot-duration-slow) var(--codebot-ease-out) both;
+}
+
+.create-local-server-header {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--codebot-space-1);
+}
+
+.create-local-server-title {
+  margin: 0;
+  font-size: var(--codebot-text-xl);
+  line-height: var(--codebot-leading-xl);
+  font-weight: var(--codebot-weight-semibold);
+  letter-spacing: var(--codebot-tracking-tight);
+}
+
+.create-local-server-description {
+  margin: 0;
+  color: var(--codebot-text-muted);
+  font-size: var(--codebot-text-md);
+  line-height: var(--codebot-leading-md);
+}
+
+.create-local-server-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--codebot-space-4);
+  margin: var(--codebot-space-4) 0 0;
+}
+
+.create-local-server-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--codebot-space-2);
+}
+
+@keyframes create-local-server-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}

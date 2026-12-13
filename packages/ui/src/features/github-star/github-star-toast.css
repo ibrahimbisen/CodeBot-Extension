@@ -1,0 +1,57 @@
+.github-star-toast-host {
+  width: var(--width);
+}
+
+.github-star-toast {
+  position: relative;
+  display: grid;
+  gap: var(--codebot-space-2);
+  padding: var(--codebot-space-4);
+  border-radius: var(--codebot-radius-card);
+  background: var(--codebot-bg-surface-raised);
+  box-shadow: 0 0 0 1px var(--codebot-border);
+  color: var(--codebot-text-primary);
+  font-family: var(--codebot-font-sans);
+  font-size: var(--codebot-text-md);
+  line-height: var(--codebot-leading-md);
+}
+
+.github-star-toast:has(.github-star-toast-actions) {
+  padding-bottom: var(--codebot-space-2);
+}
+
+.github-star-toast-head {
+  display: flex;
+  align-items: center;
+  gap: var(--codebot-space-2);
+  padding-inline-end: var(--codebot-space-1);
+}
+
+.github-star-toast-head > strong {
+  font-weight: var(--codebot-weight-semibold);
+  text-wrap: balance;
+}
+
+.github-star-toast-mark {
+  width: var(--codebot-icon-lg);
+  height: var(--codebot-icon-lg);
+  flex: none;
+}
+
+.github-star-toast-star {
+  color: var(--codebot-star-edge);
+  fill: var(--codebot-star);
+}
+
+.github-star-toast-body {
+  margin: 0;
+  padding-inline-start: calc(var(--codebot-icon-lg) + var(--codebot-space-2));
+  color: var(--codebot-text-secondary);
+  font-size: var(--codebot-text-sm);
+  line-height: var(--codebot-leading-sm);
+  text-wrap: pretty;
+}
+
+.github-star-toast-actions {
+  margin-top: var(--codebot-space-1);
+}

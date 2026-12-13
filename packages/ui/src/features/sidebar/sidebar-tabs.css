@@ -1,0 +1,114 @@
+.sidebar-tabs-root {
+  display: contents;
+}
+
+.sidebar-tab-panel {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  outline: 0;
+}
+
+.sidebar-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin: 0 4px 4px;
+  padding-inline-end: 4px;
+  box-shadow: inset 0 -1px 0 var(--codebot-hover);
+}
+
+.sidebar-compact .sidebar-tabs {
+  display: none;
+}
+
+.sidebar-tabs-scroll {
+  --sidebar-tabs-fade-start: 0px;
+  --sidebar-tabs-fade-end: 0px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    var(--codebot-transparent),
+    var(--codebot-text-primary) var(--sidebar-tabs-fade-start),
+    var(--codebot-text-primary) calc(100% - var(--sidebar-tabs-fade-end)),
+    var(--codebot-transparent)
+  );
+}
+
+.sidebar-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.sidebar-tabs-hidden-start {
+  --sidebar-tabs-fade-start: 16px;
+}
+
+.sidebar-tabs-hidden-end {
+  --sidebar-tabs-fade-end: 16px;
+}
+
+.sidebar-tabs-list.ui-sliding-tabs {
+  width: max-content;
+  gap: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sidebar-tabs-list .ui-sliding-tabs-pill {
+  display: none;
+}
+
+.sidebar-tab.ui-sliding-tabs-trigger[aria-selected="true"]::after {
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  border-radius: var(--codebot-radius-pill);
+  background: var(--codebot-text-primary);
+  content: "";
+  inset-inline: 0;
+}
+
+.sidebar-tab.ui-sliding-tabs-trigger {
+  display: inline-flex;
+  height: var(--codebot-control-md);
+  align-items: center;
+  gap: var(--codebot-space-1);
+  padding-inline: 6px;
+  border-radius: 0;
+  font-size: var(--codebot-text-sm);
+  font-weight: var(--codebot-weight-medium);
+}
+
+.sidebar-tab.ui-sliding-tabs-trigger:focus-visible {
+  border-radius: var(--codebot-radius-sm);
+}
+
+.sidebar-tab-count.z-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--codebot-space-1);
+  background: var(--codebot-bg-control-active);
+  color: var(--codebot-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.sidebar-tab[aria-selected="true"] .sidebar-tab-count.z-badge {
+  background: var(--codebot-accent);
+  color: var(--codebot-text-on-accent);
+}
+
+.sidebar-tabs-edit.sidebar-icon-button {
+  border-radius: var(--codebot-radius-pill);
+}
+
+.sidebar-tabs-edit svg {
+  width: var(--codebot-icon-md);
+  height: var(--codebot-icon-md);
+}

@@ -1,0 +1,121 @@
+:root[data-codebot-color-scheme="light"] {
+  color-scheme: light;
+
+  --codebot-bg-canvas: #f5f5f6;
+  --codebot-bg-canvas-clear: rgba(245, 245, 246, 0);
+  --codebot-bg-frame: #e8e8eb;
+  --codebot-bg-sidebar: #f5f5f6;
+  --codebot-bg-native-sidebar: #f5f5f6;
+  --codebot-bg-sheet: #ffffff;
+  --codebot-bg-sheet-inset: #f0f0f2;
+  --codebot-bg-grouped: #ffffff;
+  --codebot-text-grouped-secondary: #6b6b70;
+  --codebot-border-grouped: #e3e3e6;
+  --codebot-marketplace-detail-bg: #ececee;
+  --codebot-bg-surface: #ffffff;
+  --codebot-bg-surface-raised: #fcfcfc;
+  --codebot-bg-control: #ffffff;
+  --codebot-bg-control-hover: #f0f0f2;
+  --codebot-bg-control-active: #e8e8eb;
+  --codebot-tabs-bar-bg: #ececee;
+  --codebot-tabs-pill-bg: #ffffff;
+  --codebot-bg-overlay: rgba(245, 245, 246, 0.92);
+  --codebot-dialog-overlay: rgba(20, 20, 20, 0.12);
+  --codebot-dialog-ring: rgba(20, 20, 20, 0.1);
+  --codebot-bg-glass: rgba(255, 255, 255, 0.76);
+  --codebot-glass-surface: rgba(20, 20, 20, 0.04);
+  --codebot-glass-surface-hover: rgba(20, 20, 20, 0.07);
+  --codebot-glass-border: rgba(20, 20, 20, 0.12);
+  --codebot-glass-highlight: rgba(255, 255, 255, 0.6);
+  --codebot-glass-shadow: transparent;
+  --codebot-scroll-edge-overlay: rgba(245, 245, 246, 0.72);
+
+  --codebot-border: rgba(20, 20, 20, 0.07);
+  --codebot-border-strong: rgba(20, 20, 20, 0.1);
+  --codebot-image-outline: rgba(20, 20, 20, 0.1);
+  --codebot-hover: rgba(20, 20, 20, 0.05);
+
+  --codebot-text-primary: #141414;
+  --codebot-text-secondary: #3a3a3c;
+  --codebot-text-muted: #6b6b70;
+  --codebot-text-dim: #8e8e93;
+  --codebot-text-placeholder: #5c5c61;
+  --codebot-text-readable: rgba(20, 20, 20, 0.6);
+  --codebot-settings-text-muted: rgba(20, 20, 20, 0.6);
+
+  --codebot-surface-light: #1c1c1e;
+  --codebot-text-on-light: #ffffff;
+  --codebot-text-muted-on-light: rgba(255, 255, 255, 0.64);
+  --codebot-text-dim-on-light: rgba(255, 255, 255, 0.4);
+  --codebot-border-on-light: rgba(255, 255, 255, 0.16);
+
+  --codebot-accent-hover: #006ad4;
+  --codebot-accent-text: #0064c8;
+  --codebot-accent-soft: rgba(0, 124, 247, 0.12);
+  --codebot-accent-strong: rgba(0, 124, 247, 0.26);
+
+  --codebot-chart-series-codex: #8e4fc0;
+  --codebot-chart-series-grok: #16849b;
+  --codebot-chart-storage-workspaces: #2f74c9;
+  --codebot-chart-storage-files: #c64d1d;
+  --codebot-chart-storage-chats: #148a61;
+  --codebot-chart-storage-downloads: #6f62d6;
+  --codebot-chart-storage-runtimes: #a86f00;
+
+  --codebot-success: #1fa85a;
+  --codebot-success-text: #187a41;
+  --codebot-success-soft: rgba(31, 168, 90, 0.12);
+  --codebot-success-wash: rgba(31, 168, 90, 0.06);
+  --codebot-warning: #f08a00;
+  --codebot-warning-text: #9c5200;
+  --codebot-warning-soft: rgba(240, 138, 0, 0.14);
+  --codebot-approval-badge-soft: rgba(240, 138, 0, 0.18);
+  --codebot-danger: #e8222d;
+  --codebot-danger-hover: #f04a53;
+  --codebot-danger-text: #c0141d;
+  --codebot-danger-soft: rgba(232, 34, 45, 0.12);
+  --codebot-danger-soft-hover: rgba(232, 34, 45, 0.2);
+  --codebot-danger-focus: rgba(232, 34, 45, 0.36);
+  --codebot-danger-border: rgba(232, 34, 45, 0.45);
+
+  --codebot-question-option: #16849b;
+  --codebot-question-option-soft: rgba(22, 132, 155, 0.12);
+  --codebot-question-option-hover: rgba(22, 132, 155, 0.18);
+  --codebot-question-option-pressed: rgba(22, 132, 155, 0.24);
+  --codebot-question-badge-text: #0f6a7d;
+  --codebot-question-badge-soft: rgba(22, 132, 155, 0.14);
+  --codebot-message-badge-text: #0a5fb8;
+  --codebot-message-badge-soft: rgba(0, 124, 247, 0.12);
+  --codebot-badge-new: #e0004a;
+  --codebot-badge-new-soft: rgba(224, 0, 74, 0.12);
+
+  --codebot-file-blue: #1a66c4;
+  --codebot-file-blue-soft: rgba(31, 111, 209, 0.12);
+  --codebot-file-yellow: #9c5200;
+  --codebot-file-yellow-soft: rgba(240, 138, 0, 0.14);
+  --codebot-file-orange: #a8521a;
+  --codebot-file-orange-soft: rgba(181, 90, 31, 0.12);
+  --codebot-file-teal: #127589;
+  --codebot-file-teal-soft: rgba(22, 132, 155, 0.12);
+  --codebot-file-green: #187a41;
+  --codebot-file-green-soft: rgba(31, 168, 90, 0.12);
+  --codebot-file-red: #c0141d;
+  --codebot-file-red-soft: rgba(232, 34, 45, 0.12);
+  --codebot-file-pink: #a3478f;
+  --codebot-file-pink-soft: rgba(163, 71, 143, 0.12);
+  --codebot-file-default: #0064c8;
+  --codebot-file-default-soft: rgba(0, 124, 247, 0.12);
+
+  --codebot-data-table-border: #e3e3e6;
+  --codebot-data-table-header-text: #6b6b70;
+  --codebot-data-table-text: #1c1c1e;
+  --codebot-data-table-outer-border: rgba(20, 20, 20, 0);
+  --codebot-data-table-ring: rgba(20, 20, 20, 0.1);
+
+  --codebot-shadow-popover-ambient: transparent;
+  --codebot-shadow-dialog: transparent;
+  --codebot-shadow-menu: transparent;
+  --codebot-shadow-ring: rgba(20, 20, 20, 0.04);
+  --codebot-shadow-overlay: 0 0 0 transparent;
+  --codebot-credit-star-fill: #9a6ad6;
+}

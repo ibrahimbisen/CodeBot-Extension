@@ -1,0 +1,264 @@
+.vault-panel {
+  display: grid;
+  gap: var(--codebot-space-6);
+  min-width: 0;
+}
+
+.vault-truncate,
+.ui-item-content > .vault-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vault-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+
+.vault-icon svg {
+  width: var(--codebot-icon-md);
+  height: var(--codebot-icon-md);
+}
+
+.vault-letter {
+  color: var(--codebot-text-secondary);
+  font-size: var(--codebot-text-md);
+  font-weight: var(--codebot-weight-semibold);
+}
+
+.vault-card-logo {
+  display: inline-grid;
+  flex: none;
+  width: var(--integration-tile, 36px);
+  height: calc(var(--integration-tile, 36px) * 2 / 3);
+  place-items: center;
+  border: 1px solid var(--codebot-paper-border);
+  border-radius: var(--codebot-radius-xs);
+  background: var(--codebot-paper);
+  color: var(--codebot-paper-text);
+}
+
+.vault-card-logo > svg {
+  width: 70%;
+  height: 70%;
+}
+
+.vault-avatar {
+  display: inline-grid;
+  flex: none;
+  width: var(--integration-tile, 36px);
+  height: var(--integration-tile, 36px);
+  place-items: center;
+  border-radius: var(--codebot-radius-pill);
+  background: var(--codebot-accent-soft);
+  color: var(--codebot-accent-hover);
+  font-size: var(--codebot-text-sm);
+  font-weight: var(--codebot-weight-semibold);
+}
+
+.vault-avatar > svg {
+  width: var(--codebot-icon-md);
+  height: var(--codebot-icon-md);
+}
+
+.vault-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--codebot-space-3);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--codebot-space-1);
+}
+
+.vault-count {
+  margin-inline-start: var(--codebot-space-1-5);
+  color: var(--codebot-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.vault-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--codebot-space-3) var(--codebot-space-4);
+  align-items: start;
+}
+
+.vault-wide {
+  grid-column: 1 / -1;
+}
+
+.vault-fill-sites {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.vault-fill-sites > .ui-label {
+  margin-block-end: var(--codebot-space-1-5);
+  padding: 0;
+}
+
+.vault-sites {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vault-site {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--codebot-space-2);
+  min-width: 0;
+}
+
+.vault-secret {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.vault-secret .ui-input {
+  flex: 1;
+  padding-inline-end: var(--codebot-space-8);
+}
+
+.vault-secret .ui-icon-button {
+  position: absolute;
+  inset-inline-end: var(--codebot-space-1);
+}
+
+.vault-toolbar .server-settings-search {
+  align-self: stretch;
+}
+
+.vault-toolbar .server-settings-search .ui-input {
+  height: 100%;
+  border-color: var(--codebot-transparent);
+  font-size: var(--codebot-text-md);
+}
+
+.vault-toolbar .server-settings-search .ui-input:focus-visible {
+  border-color: var(--codebot-border-focus);
+}
+
+.vault-dialog.ui-confirm-dialog {
+  width: min(520px, 100%);
+}
+
+.vault-dialog-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.vault-dialog-header {
+  display: flex;
+  gap: var(--codebot-space-3);
+  align-items: center;
+  padding-block: var(--codebot-space-4) 0;
+  padding-inline: var(--codebot-space-6) var(--codebot-space-4);
+}
+
+.vault-dialog-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--codebot-text-md);
+  font-weight: var(--codebot-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.vault-dialog .ui-label {
+  overflow-wrap: anywhere;
+}
+
+.vault-dialog-body {
+  display: grid;
+  gap: var(--codebot-space-3);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--codebot-space-4) var(--codebot-space-6) var(--codebot-space-6);
+}
+
+.vault-request {
+  max-width: 520px;
+}
+
+.vault-request-logo {
+  display: flex;
+  flex: none;
+}
+
+.vault-two-step-digits {
+  font-family: var(--codebot-font-mono);
+  font-size: var(--codebot-text-lg);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--codebot-text-primary);
+}
+
+.vault-two-step-timer.ui-radial-progress {
+  width: var(--codebot-icon-md);
+}
+
+.vault-two-step-code {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--codebot-space-2);
+}
+
+.vault-two-step-code[data-size="lg"] {
+  gap: var(--codebot-space-3);
+  justify-content: center;
+  padding: var(--codebot-space-4) 0;
+}
+
+.vault-two-step-code[data-size="lg"] .vault-two-step-digits {
+  font-size: var(--codebot-text-3xl);
+}
+
+.vault-two-step-code[data-size="lg"] .vault-two-step-timer.ui-radial-progress {
+  width: var(--codebot-icon-lg, 20px);
+}
+
+.vault-two-step-row-code {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--codebot-space-2);
+  height: auto;
+  border-radius: var(--codebot-radius-sm);
+  padding: var(--codebot-space-1) var(--codebot-space-2);
+  color: inherit;
+}
+
+.vault-two-step-setup {
+  display: grid;
+  gap: var(--codebot-space-3);
+}
+
+.vault-two-step-or {
+  display: flex;
+  align-items: center;
+  gap: var(--codebot-space-3);
+  color: var(--codebot-text-muted);
+  font-size: var(--codebot-text-sm);
+}
+
+.vault-two-step-or::before,
+.vault-two-step-or::after {
+  flex: 1;
+  height: 1px;
+  background: var(--codebot-border);
+  content: "";
+}
+
+.vault-two-step-check {
+  text-align: center;
+}

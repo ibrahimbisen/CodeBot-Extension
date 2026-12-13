@@ -1,0 +1,350 @@
+.background-activity-trigger {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border: 0;
+  border-radius: var(--codebot-radius-pill);
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+}
+
+.background-activity-trigger:hover .running-subagents,
+.background-activity-trigger[data-expanded] .running-subagents {
+  box-shadow: 0 0 0 1px var(--codebot-accent-soft);
+}
+
+.background-activity-trigger:focus-visible {
+  outline: 0;
+  box-shadow: var(--codebot-focus-ring);
+}
+
+.sidebar .agent-row .running-subagents {
+  cursor: pointer;
+}
+
+.sidebar .agent-row .running-subagents:hover {
+  box-shadow: 0 0 0 1px var(--codebot-accent-soft);
+}
+
+.ui-popover-menu-surface.background-activity-popover {
+  display: flex;
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - var(--codebot-space-4)));
+  max-height: min(560px, 76vh);
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--codebot-border);
+}
+
+.background-activity-title {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: var(--codebot-space-3) var(--codebot-space-3) var(--codebot-space-1);
+  color: var(--codebot-text-secondary);
+  font-size: var(--codebot-text-sm);
+  font-weight: var(--codebot-weight-semibold);
+  line-height: var(--codebot-leading-sm);
+}
+
+.background-activity {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.background-activity-sections {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--codebot-space-2);
+  overflow: hidden auto;
+  padding: var(--codebot-space-1) var(--codebot-space-1) var(--codebot-space-2);
+  overscroll-behavior: contain;
+}
+
+.background-activity-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.background-activity-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--codebot-space-1-5);
+  margin: 0;
+  padding: var(--codebot-space-1) var(--codebot-space-2);
+  color: var(--codebot-text-muted);
+  font-size: var(--codebot-text-sm);
+  font-weight: var(--codebot-weight-medium);
+  line-height: var(--codebot-leading-sm);
+}
+
+.background-activity-heading > svg {
+  width: var(--codebot-icon-xs);
+  height: var(--codebot-icon-xs);
+  flex: none;
+}
+
+.background-activity-count {
+  margin-inline-start: auto;
+}
+
+.background-activity-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--codebot-space-0-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.background-activity-item {
+  min-width: 0;
+  border-radius: var(--codebot-radius-sm);
+}
+
+.background-activity-item[data-open] {
+  background: var(--codebot-bg-surface);
+}
+
+.background-activity-row {
+  display: grid;
+  width: 100%;
+  height: auto;
+  align-items: start;
+  grid-template-columns: var(--codebot-icon-sm) minmax(0, 1fr) auto auto;
+  gap: 2px var(--codebot-space-2);
+  border: 0;
+  border-radius: var(--codebot-radius-sm);
+  background: transparent;
+  padding: var(--codebot-space-2);
+  color: inherit;
+  font-weight: var(--codebot-weight-regular);
+  line-height: inherit;
+  text-align: start;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.background-activity-row:hover {
+  background: var(--codebot-hover);
+}
+
+.background-activity-row:focus-visible {
+  outline: 0;
+  box-shadow: var(--codebot-focus-ring);
+}
+
+.background-activity-row-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.background-activity-row-title {
+  overflow: hidden;
+  color: var(--codebot-text-primary);
+  font-size: var(--codebot-text-md);
+  font-weight: var(--codebot-weight-medium);
+  line-height: var(--codebot-leading-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.background-activity-row-detail {
+  overflow: hidden;
+  color: var(--codebot-text-muted);
+  font-size: var(--codebot-text-sm);
+  line-height: var(--codebot-leading-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.background-activity-mono,
+.background-activity-code {
+  font-family: var(--codebot-font-mono);
+}
+
+.background-activity-time {
+  color: var(--codebot-text-muted);
+  font-size: var(--codebot-text-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--codebot-leading-md);
+}
+
+.background-activity-chevron {
+  width: var(--codebot-icon-xs);
+  height: var(--codebot-icon-xs);
+  margin-top: 4px;
+  color: var(--codebot-text-muted);
+  transition: rotate var(--codebot-duration-fast) var(--codebot-ease-out);
+}
+
+:dir(rtl) .background-activity-chevron {
+  transform: scaleX(-1);
+}
+
+.background-activity-row[aria-expanded="true"] .background-activity-chevron {
+  rotate: 90deg;
+}
+
+.background-activity-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--codebot-space-2);
+  padding: 0 var(--codebot-space-2) var(--codebot-space-2) calc(var(--codebot-icon-sm) + var(--codebot-space-4));
+}
+
+.background-activity-block {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.background-activity-label {
+  color: var(--codebot-text-muted);
+  font-size: var(--codebot-text-sm);
+  font-weight: var(--codebot-weight-medium);
+  line-height: var(--codebot-leading-sm);
+}
+
+.background-activity-text {
+  margin: 0;
+  color: var(--codebot-text-secondary);
+  font-size: var(--codebot-text-sm);
+  line-height: var(--codebot-leading-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.background-activity-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.background-activity-muted {
+  color: var(--codebot-text-muted);
+}
+
+.background-activity-code {
+  max-height: 160px;
+  margin: 0;
+  overflow: auto;
+  border-radius: var(--codebot-radius-sm);
+  background: var(--codebot-bg-sheet-inset);
+  padding: var(--codebot-space-1-5) var(--codebot-space-2);
+  color: var(--codebot-text-secondary);
+  font-size: var(--codebot-text-sm);
+  line-height: var(--codebot-leading-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.background-activity-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--codebot-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.background-activity-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--codebot-space-2);
+  color: var(--codebot-text-secondary);
+  font-size: var(--codebot-text-sm);
+  line-height: var(--codebot-leading-sm);
+  overflow-wrap: anywhere;
+}
+
+.background-activity-step-glyph {
+  width: var(--codebot-icon-xs);
+  height: var(--codebot-icon-xs);
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--codebot-text-muted);
+}
+
+.background-activity-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--codebot-space-1-5);
+  margin: 0;
+  color: var(--codebot-danger-text);
+  font-size: var(--codebot-text-sm);
+  line-height: var(--codebot-leading-sm);
+}
+
+.background-activity-error > svg {
+  width: var(--codebot-icon-xs);
+  height: var(--codebot-icon-xs);
+  flex: none;
+  margin-top: 3px;
+}
+
+.background-activity-note {
+  flex: 0 0 auto;
+  margin: 0;
+  border-top: 1px solid var(--codebot-border);
+  padding: var(--codebot-space-2) var(--codebot-space-3);
+  color: var(--codebot-text-muted);
+  font-size: var(--codebot-text-sm);
+  line-height: var(--codebot-leading-sm);
+}
+
+.background-activity-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--codebot-space-1);
+  padding: var(--codebot-space-6) var(--codebot-space-6) var(--codebot-space-8);
+  text-align: center;
+}
+
+.background-activity-empty-mark {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  margin-bottom: var(--codebot-space-2);
+  place-items: center;
+  border-radius: var(--codebot-radius-pill);
+  background: var(--codebot-bg-control-hover);
+  color: var(--codebot-text-secondary);
+}
+
+.background-activity-empty-mark > svg {
+  width: var(--codebot-icon-md);
+  height: var(--codebot-icon-md);
+}
+
+.background-activity-empty-title {
+  margin: 0;
+  color: var(--codebot-text-primary);
+  font-size: var(--codebot-text-md);
+  font-weight: var(--codebot-weight-semibold);
+}
+
+.background-activity-empty-body {
+  max-width: 260px;
+  margin: 0;
+  color: var(--codebot-text-muted);
+  font-size: var(--codebot-text-sm);
+  line-height: var(--codebot-leading-sm);
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .background-activity-chevron {
+    transition: none;
+  }
+}

@@ -1,0 +1,415 @@
+:root {
+  --codebot-provider-current: currentcolor;
+
+  --codebot-bg-native-canvas: #141414;
+  --codebot-bg-native-sidebar: #141414;
+  --codebot-bg-sheet: #141414;
+  --codebot-bg-grouped: #212121;
+  --codebot-text-grouped-secondary: #96969b;
+  --codebot-border-grouped: #333335;
+  --codebot-radius-grouped: 16px;
+  --codebot-bg-chrome-glass: rgba(38, 38, 40, 0.96);
+  --codebot-border-chrome-glass: rgba(255, 255, 255, 0.08);
+
+  --codebot-bg-canvas: #1a1a1a;
+  --codebot-bg-frame: #0d0d0d;
+  --codebot-bg-sheet-inset: #101010;
+  --codebot-bg-canvas-clear: rgba(26, 26, 26, 0);
+  --codebot-bg-sidebar: #1a1a1a;
+  --codebot-marketplace-detail-bg: #111111;
+  --codebot-bg-surface: #212121;
+  --codebot-bg-surface-raised: #242424;
+  --codebot-bg-control: #212121;
+  --codebot-bg-control-hover: #242424;
+  --codebot-bg-control-active: #2a2a2a;
+  --codebot-tabs-bar-bg: #212121;
+  --codebot-tabs-pill-bg: #2a2a2a;
+  --codebot-bg-overlay: rgba(26, 26, 26, 0.92);
+  --codebot-dialog-overlay: rgba(0, 0, 0, 0.1);
+  --codebot-dialog-ring: rgba(255, 255, 255, 0.1);
+  --codebot-bg-glass: rgba(33, 33, 33, 0.76);
+
+  --codebot-glass-surface: rgba(255, 255, 255, 0.07);
+  --codebot-glass-surface-hover: rgba(255, 255, 255, 0.11);
+  --codebot-glass-border: rgba(255, 255, 255, 0.18);
+  --codebot-glass-highlight: rgba(255, 255, 255, 0.12);
+  --codebot-glass-shadow: rgba(0, 0, 0, 0.28);
+  --codebot-hero-grid-line: rgba(214, 173, 242, 0.09);
+
+  --codebot-price-metal-high: #4c4c4c;
+  --codebot-price-metal-core: #1f1f1f;
+  --codebot-price-metal-low: #343434;
+  --codebot-price-sheen-cool: rgba(150, 196, 255, 0.92);
+  --codebot-price-sheen-light: rgba(240, 244, 250, 0.98);
+  --codebot-price-sheen-warm: rgba(255, 184, 132, 0.94);
+
+  --codebot-price-sheen-cool-soft: rgba(150, 196, 255, 0.26);
+  --codebot-price-sheen-warm-soft: rgba(255, 184, 132, 0.28);
+  --codebot-price-sheen-cool-clear: rgba(150, 196, 255, 0);
+  --codebot-price-sheen-warm-clear: rgba(255, 184, 132, 0);
+  --codebot-price-rim: rgba(255, 255, 255, 0.28);
+  --codebot-price-rim-under: rgba(255, 255, 255, 0.1);
+
+  --codebot-price-accent: #ec4899;
+  --codebot-credit-basic: #38a8ff;
+  --codebot-credit-plus: #a46cf5;
+  --codebot-credit-max: #ec4899;
+  --codebot-credit-star: #d0afed;
+  --codebot-credit-star-fill: #d0afed;
+  --codebot-credit-tile-ink: #1c1524;
+  --codebot-price-glow: rgba(180, 200, 255, 0.22);
+  --codebot-bg-host-inset: #101216;
+  --codebot-bg-notch: #000000;
+  --codebot-mask-solid: #000000;
+  --codebot-transparent: rgba(0, 0, 0, 0);
+
+  --codebot-wash-front: linear-gradient(
+    to top,
+    rgba(111, 255, 196, 0),
+    #6fffc4 20%,
+    #6db8ff 38%,
+    #bb66ff 56%,
+    #ff66c0 74%,
+    #ffb875 88%,
+    rgba(255, 184, 117, 0)
+  );
+
+  --codebot-color-picker-light: #ffffff;
+  --codebot-color-picker-dark: #000000;
+  --codebot-color-picker-spectrum: linear-gradient(
+    to right,
+    #ff0000,
+    #ffff00,
+    #00ff00,
+    #00ffff,
+    #0000ff,
+    #ff00ff,
+    #ff0000
+  );
+  --codebot-drawer-scrim: #000000;
+  --codebot-scroll-edge-overlay: rgba(0, 0, 0, 0.72);
+  --codebot-queue-surface: var(--codebot-bg-surface);
+  --codebot-queue-border: var(--codebot-border-strong);
+  --codebot-queue-text: var(--codebot-text-primary);
+  --codebot-queue-action: var(--codebot-text-muted);
+  --codebot-border: rgba(255, 255, 255, 0.035);
+  --codebot-border-strong: rgba(255, 255, 255, 0.045);
+  --codebot-image-outline: rgba(255, 255, 255, 0.1);
+  --codebot-border-focus: var(--codebot-text-muted);
+  --codebot-text-primary: #ffffff;
+  --codebot-text-on-light: #141414;
+  --codebot-surface-light: #f0f0f0;
+
+  --codebot-action: #f0f0f0;
+  --codebot-action-foreground: #141414;
+  --codebot-qr-background: #ffffff;
+
+  --codebot-paper: #f0f0f0;
+  --codebot-paper-text: #141414;
+  --codebot-ink-text: #000000;
+  --codebot-paper-text-muted: rgba(20, 20, 20, 0.52);
+  --codebot-paper-text-dim: rgba(20, 20, 20, 0.36);
+  --codebot-paper-border: rgba(20, 20, 20, 0.14);
+  --codebot-onboarding-desktop-mist: #dbe9ff;
+  --codebot-onboarding-desktop-blue: #7eb4f2;
+  --codebot-onboarding-desktop-indigo: #6f7de8;
+  --codebot-onboarding-window: #f3f5f8;
+  --codebot-text-secondary: #dcdcdc;
+  --codebot-text-muted: #979797;
+  --codebot-text-dim: #6a6a6a;
+  --codebot-text-readable: rgba(255, 255, 255, 0.52);
+  --codebot-text-muted-on-light: rgba(20, 20, 20, 0.52);
+  --codebot-text-dim-on-light: rgba(20, 20, 20, 0.36);
+  --codebot-download-card-muted: rgba(20, 20, 20, 0.68);
+  --codebot-download-card-chip: rgba(20, 20, 20, 0.1);
+  --codebot-download-card-border: rgba(20, 20, 20, 0.16);
+  --codebot-download-card-focus: rgba(242, 242, 242, 0.86);
+  --codebot-text-placeholder: #bfbfbf;
+  --codebot-text-on-accent: #ffffff;
+  --codebot-text-on-solid: #ffffff;
+  --codebot-text-on-status: #07130c;
+
+  --codebot-accent: #007cf7;
+  --codebot-accent-hover: #1f8fff;
+  --codebot-accent-text: #42a0ff;
+  --codebot-accent-soft: rgba(0, 124, 247, 0.16);
+  --codebot-accent-strong: rgba(0, 124, 247, 0.34);
+  --codebot-settings-text-muted: rgba(255, 255, 255, 0.59);
+  --codebot-provider-codex: var(--codebot-text-primary);
+  --codebot-provider-claude: #d97757;
+  --codebot-provider-grok: var(--codebot-text-primary);
+  --codebot-provider-antigravity: #8e75b2;
+
+  --codebot-chart-series-codex: #d6adf2;
+  --codebot-chart-series-claude: var(--codebot-provider-claude);
+  --codebot-chart-series-grok: #6bc7d9;
+  --codebot-chart-series-other: var(--codebot-text-muted);
+
+  --codebot-chart-storage-workspaces: #3987e5;
+  --codebot-chart-storage-files: #d95926;
+  --codebot-chart-storage-chats: #199e70;
+  --codebot-chart-storage-downloads: #9085e9;
+  --codebot-chart-storage-runtimes: #c98500;
+  --codebot-chart-storage-app: var(--codebot-text-dim);
+
+  --codebot-felt-plum-top: rgb(112 80 131);
+  --codebot-felt-plum-bottom: rgb(74 40 92);
+  --codebot-felt-raspberry-top: rgb(245 32 112);
+  --codebot-felt-raspberry-bottom: rgb(180 6 65);
+  --codebot-felt-amber-top: rgb(255 149 17);
+  --codebot-felt-amber-bottom: rgb(203 104 12);
+  --codebot-felt-cream: #f6efe2;
+  --codebot-felt-cream-stroke: #efe4d2;
+  --codebot-logo-production: #84adde;
+  --codebot-logo-eye: #040007;
+
+  --codebot-logo-production-eye: var(--codebot-logo-eye);
+
+  --codebot-logo-dev: #e3b866;
+  --codebot-logo-preview: #61c985;
+  --codebot-unread-surface: #74b9ff;
+  --codebot-unread-text: #07131f;
+
+  --codebot-success: #31cf76;
+  --codebot-success-text: #31cf76;
+  --codebot-warning-text: #ff9412;
+  --codebot-danger-text: #ff6069;
+  --codebot-success-soft: rgba(49, 207, 118, 0.12);
+  --codebot-success-wash: rgba(49, 207, 118, 0.045);
+
+  --codebot-warning: #ff9412;
+  --codebot-warning-soft: rgba(255, 148, 18, 0.12);
+  --codebot-question-option: #6bc7d9;
+  --codebot-question-option-soft: rgba(107, 199, 217, 0.14);
+  --codebot-question-option-hover: rgba(107, 199, 217, 0.2);
+  --codebot-question-option-pressed: rgba(107, 199, 217, 0.26);
+  --codebot-island-identity-name: var(--codebot-text-primary);
+  --codebot-question-badge-text: #8bdee8;
+  --codebot-question-badge-soft: rgba(107, 199, 217, 0.16);
+  --codebot-message-badge-text: #91c8ff;
+  --codebot-message-badge-soft: rgba(116, 185, 255, 0.16);
+
+  --codebot-badge-new: #ff1e5e;
+  --codebot-badge-new-soft: rgba(255, 30, 94, 0.16);
+
+  --codebot-star: #facc15;
+  --codebot-star-edge: #ca8a04;
+
+  --codebot-media-control-text: #ffffff;
+  --codebot-media-control-muted: rgba(255, 255, 255, 0.78);
+  --codebot-media-control-track: rgba(255, 255, 255, 0.3);
+  --codebot-media-control-hover: rgba(255, 255, 255, 0.16);
+  --codebot-media-control-surface: rgba(0, 0, 0, 0.5);
+  --codebot-media-control-surface-hover: rgba(0, 0, 0, 0.64);
+  --codebot-media-control-scrim: rgba(0, 0, 0, 0.55);
+  --codebot-beam-teal: var(--codebot-file-teal);
+  --codebot-beam-blue: var(--codebot-accent-text);
+  --codebot-beam-pink: var(--codebot-file-pink);
+  --codebot-approval-badge-soft: rgba(255, 148, 18, 0.18);
+
+  --codebot-danger: #fd2f3b;
+  --codebot-danger-hover: #fd5d67;
+  --codebot-danger-soft: rgba(253, 47, 59, 0.16);
+  --codebot-danger-soft-hover: rgba(253, 47, 59, 0.28);
+  --codebot-danger-focus: rgba(253, 47, 59, 0.4);
+  --codebot-danger-border: rgba(253, 47, 59, 0.5);
+
+  --codebot-file-blue: #74b9ff;
+  --codebot-file-blue-soft: rgba(116, 185, 255, 0.14);
+  --codebot-file-yellow: #ff9412;
+  --codebot-file-yellow-soft: rgba(255, 148, 18, 0.12);
+  --codebot-file-orange: #f0a06a;
+  --codebot-file-orange-soft: rgba(240, 160, 106, 0.14);
+  --codebot-file-teal: #6bc7d9;
+  --codebot-file-teal-soft: rgba(107, 199, 217, 0.14);
+  --codebot-file-green: #31cf76;
+  --codebot-file-green-soft: rgba(49, 207, 118, 0.12);
+  --codebot-file-red: #fd2f3b;
+  --codebot-file-red-soft: rgba(253, 47, 59, 0.16);
+  --codebot-file-pink: #d98ac9;
+  --codebot-file-pink-soft: rgba(217, 138, 201, 0.14);
+  --codebot-file-default: #42a0ff;
+  --codebot-file-default-soft: rgba(0, 124, 247, 0.14);
+  --codebot-data-table-border: #303030;
+  --codebot-data-table-header-text: #a1a1a1;
+  --codebot-data-table-text: #f5f5f5;
+  --codebot-data-table-outer-border: rgba(255, 255, 255, 0);
+  --codebot-data-table-ring: rgba(255, 255, 255, 0.12);
+  --codebot-shadow-popover-ambient: rgba(0, 0, 0, 0.1);
+  --codebot-shadow-dialog: rgba(0, 0, 0, 0.48);
+  --codebot-shadow-menu: rgba(0, 0, 0, 0.45);
+  --codebot-shadow-dynamic-island: rgba(0, 0, 0, 0.6);
+  --codebot-shadow-ring: rgba(228, 228, 228, 0.04);
+  --codebot-border-on-light: rgba(20, 20, 20, 0.14);
+  --codebot-hover: rgba(255, 255, 255, 0.06);
+
+  --codebot-font-sans-default:
+    -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", "Noto Sans Arabic", sans-serif;
+  --codebot-font-mono-default: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  --codebot-font-sans: var(--codebot-font-sans-default);
+  --codebot-font-mono: var(--codebot-font-mono-default);
+
+  --codebot-text-sm: 13px;
+  --codebot-text-md: 14px;
+  --codebot-text-lg: 15px;
+  --codebot-text-xl: 16px;
+  --codebot-text-2xl: 18px;
+  --codebot-text-3xl: 24px;
+  --codebot-leading-sm: 18px;
+  --codebot-leading-md: 20px;
+  --codebot-leading-lg: 22px;
+  --codebot-leading-xl: 22px;
+  --codebot-leading-2xl: 24px;
+  --codebot-leading-3xl: 30px;
+
+  --codebot-text-display: 32px;
+  --codebot-text-usage-total: clamp(2rem, 3.5cqi, 2.75rem);
+  --codebot-leading-display: 38px;
+  --codebot-text-hero: clamp(3rem, 8vw, 6.5rem);
+
+  --codebot-glyph-xs: 7px;
+  --codebot-glyph-sm: 8px;
+
+  --codebot-weight-regular: 400;
+  --codebot-weight-medium: 500;
+  --codebot-weight-semibold: 600;
+  --codebot-weight-bold: 700;
+  --codebot-tracking-tight: -0.1px;
+  --codebot-tracking-normal: 0;
+  --codebot-tracking-wide: 0.02em;
+  --codebot-space-0-5: 2px;
+  --codebot-space-1: 4px;
+  --codebot-space-1-5: 6px;
+  --codebot-space-2: 8px;
+  --codebot-space-3: 12px;
+  --codebot-space-4: 16px;
+  --codebot-space-6: 24px;
+  --codebot-space-8: 32px;
+  --codebot-scrollbar-size: 8px;
+  --codebot-radius-xs: 4px;
+  --codebot-radius-sm: 6px;
+  --codebot-radius-md: 8px;
+  --codebot-radius-lg: 12px;
+  --codebot-radius-card: 14px;
+  --codebot-radius-xl: 20px;
+  --codebot-radius-bubble: 22px;
+  --codebot-radius-bubble-inset: calc(var(--codebot-radius-bubble) - var(--codebot-space-3) - 1px);
+  --codebot-radius-modal: 30px;
+  --codebot-radius-media-preview: calc(var(--codebot-radius-lg) - 1px);
+  --codebot-radius-pill: 999px;
+  --codebot-radius-logo: 20%;
+  --codebot-control-xs: 24px;
+  --codebot-control-sm: 28px;
+  --codebot-control-md: 32px;
+  --codebot-control-lg: 36px;
+  --codebot-control-xl: 40px;
+
+  --codebot-switch-width: 36px;
+  --codebot-switch-height: 20px;
+  --codebot-switch-thumb: 16px;
+  --codebot-switch-inset: 2px;
+  --codebot-switch-sm-width: 24px;
+  --codebot-switch-sm-height: 14px;
+  --codebot-switch-sm-thumb: 12px;
+  --codebot-switch-sm-inset: 1px;
+
+  --codebot-icon-stroke: 2;
+  --codebot-icon-stroke-lg: 1.5;
+  --codebot-icon-xs: 12px;
+  --codebot-icon-sm: 14px;
+  --codebot-icon-md: 16px;
+  --codebot-icon-lg: 20px;
+  --codebot-chat-entry-gap: var(--codebot-space-3);
+  --codebot-chat-marker-gap: var(--codebot-space-1);
+  --codebot-chat-marker-height: var(--codebot-control-xs);
+  --codebot-chat-marker-avatar: var(--codebot-icon-md);
+  --codebot-chat-marker-width: 680px;
+  --codebot-duration-fast: 120ms;
+  --codebot-duration-hover: 0ms;
+  --codebot-duration-dialog: 100ms;
+  --codebot-duration-normal: 160ms;
+  --codebot-duration-slow: 200ms;
+  --codebot-duration-overlay: 240ms;
+  --codebot-duration-toast-enter: 340ms;
+  --codebot-duration-toast-exit: 220ms;
+  --codebot-duration-island-content: 340ms;
+  --codebot-duration-island-content-exit: 220ms;
+
+  --codebot-agent-activity-show-delay: 750ms;
+  --codebot-agent-activity-exit-delay: 500ms;
+  --codebot-loading-indicator-delay: 400ms;
+  --codebot-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --codebot-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --codebot-shadow-raised: 0 12px 32px var(--codebot-shadow-popover-ambient);
+  --codebot-shadow-card: 0 0 0 transparent;
+  --codebot-shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --codebot-focus-ring: 0 0 0 1px var(--codebot-border-focus);
+  --codebot-layer-dropdown: 40;
+  --codebot-layer-popover: 60;
+  --codebot-layer-dialog: 100;
+
+  --codebot-layer-dialog-host: calc(var(--codebot-layer-dialog) + var(--codebot-layer-popover));
+  --codebot-layer-toast: 120;
+
+  --codebot-layer-tooltip: 240;
+}
+
+[data-provider] {
+  --codebot-provider-current: currentcolor;
+}
+
+[data-provider="codex"] {
+  --codebot-provider-current: var(--codebot-provider-codex);
+}
+
+[data-provider="claude"] {
+  --codebot-provider-current: var(--codebot-provider-claude);
+}
+
+[data-provider="grok"] {
+  --codebot-provider-current: var(--codebot-provider-grok);
+}
+
+[data-provider="opencode"] {
+  --codebot-provider-current: var(--codebot-text-primary);
+}
+
+[data-provider="antigravity"] {
+  --codebot-provider-current: var(--codebot-provider-antigravity);
+}
+
+[data-provider="cursor"] {
+  --codebot-provider-current: var(--codebot-text-primary);
+}
+
+[data-provider="cline"] {
+  --codebot-provider-current: var(--codebot-text-primary);
+}
+
+[data-provider="kimi"] {
+  --codebot-provider-current: var(--codebot-text-primary);
+}
+
+[data-provider="devin"] {
+  --codebot-provider-current: var(--codebot-text-primary);
+}
+
+[data-provider="copilot"] {
+  --codebot-provider-current: var(--codebot-text-primary);
+}
+
+[data-provider="mistral"] {
+  --codebot-provider-current: var(--codebot-text-primary);
+}
+
+[data-provider="acp"] {
+  --codebot-provider-current: var(--codebot-text-primary);
+}
+
+[data-provider="sunra"] {
+  --codebot-provider-current: var(--codebot-text-primary);
+}
+
+[data-provider="higgsfield"] {
+  --codebot-provider-current: var(--codebot-text-primary);
+}

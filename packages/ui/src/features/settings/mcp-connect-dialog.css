@@ -1,0 +1,134 @@
+.mcp-connect-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--codebot-radius-lg);
+  background: var(--codebot-bg-grouped);
+}
+
+.mcp-connect-row {
+  position: relative;
+  margin: 0;
+  padding: var(--codebot-space-3);
+}
+
+.mcp-connect-row + .mcp-connect-row {
+  border-top: 1px solid var(--codebot-border-grouped);
+}
+
+.mcp-local-heading {
+  margin: 0;
+  padding-inline-end: var(--codebot-space-6);
+  color: var(--codebot-text-primary);
+  font-size: var(--codebot-text-sm);
+  font-weight: var(--codebot-weight-semibold);
+  line-height: var(--codebot-leading-sm);
+}
+
+.mcp-local-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--codebot-space-2);
+  margin: var(--codebot-space-2) 0 0;
+  padding-inline-start: var(--codebot-space-4);
+  list-style: decimal;
+  color: var(--codebot-text-primary);
+  font-size: var(--codebot-text-sm);
+  line-height: var(--codebot-leading-sm);
+}
+
+.mcp-local-steps > li::marker {
+  color: var(--codebot-text-muted);
+}
+
+.mcp-local-address {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--codebot-space-3);
+  font-size: var(--codebot-text-sm);
+  line-height: var(--codebot-leading-sm);
+}
+
+.mcp-local-address > code {
+  overflow-wrap: anywhere;
+  color: var(--codebot-text-primary);
+  font-family: var(--codebot-font-mono);
+}
+
+.mcp-connect-docs {
+  position: absolute;
+  top: var(--codebot-space-3);
+  inset-inline-end: var(--codebot-space-3);
+  gap: var(--codebot-space-1-5);
+  color: var(--codebot-text-muted);
+  font-size: var(--codebot-text-sm);
+  line-height: var(--codebot-leading-sm);
+}
+
+.mcp-connect-docs > svg {
+  width: var(--codebot-icon-sm);
+  height: var(--codebot-icon-sm);
+  flex: 0 0 auto;
+  stroke-width: var(--codebot-icon-stroke);
+}
+
+.mcp-connect-privacy {
+  display: flex;
+  align-items: center;
+  gap: var(--codebot-space-2);
+  font-size: var(--codebot-text-sm);
+  line-height: var(--codebot-leading-sm);
+}
+
+.mcp-connect-privacy svg {
+  flex: none;
+  width: var(--codebot-icon-sm);
+  height: var(--codebot-icon-sm);
+  color: var(--codebot-text-muted);
+}
+
+.mcp-sign-in-page {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--codebot-border);
+  border-radius: var(--codebot-radius-lg);
+  background: var(--codebot-bg-surface);
+}
+
+.mcp-sign-in-page-note {
+  min-width: 0;
+  margin: 0;
+}
+
+.mcp-sign-in-relay-open {
+  display: flex;
+  gap: var(--codebot-space-2);
+  margin-top: var(--codebot-space-4);
+}
+
+.provider-code-login-body > .mcp-sign-in-relay-open > :first-child {
+  flex: 1;
+}
+
+.mcp-sign-in-relay-form {
+  margin-top: var(--codebot-space-4);
+}
+
+:is(.integration-wizard-body, .provider-code-login-body) > :is(.mcp-sign-in-relay-open, .mcp-sign-in-relay-form) {
+  margin-top: 0;
+}
+
+.integration-wizard-body > :is(.mcp-sign-in-relay-open, .mcp-sign-in-copy) {
+  justify-self: start;
+}
+
+.mcp-sign-in-relay-row {
+  display: flex;
+  gap: var(--codebot-space-2);
+}
+
+.mcp-sign-in-relay-row > .ui-input {
+  flex: 1;
+  min-width: 0;
+}

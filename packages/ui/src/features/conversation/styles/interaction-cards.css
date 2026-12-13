@@ -1,0 +1,53 @@
+.conversation-interaction-card {
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--codebot-border);
+  border-radius: var(--codebot-radius-card);
+  background: var(--codebot-bg-canvas);
+  color: var(--codebot-text-primary);
+  padding: var(--codebot-space-4);
+}
+
+.conversation-interaction-header {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--codebot-space-3);
+}
+
+.conversation-interaction-header > :is(strong, h2) {
+  min-width: 0;
+  margin: 0;
+  color: var(--codebot-text-secondary);
+  font-size: var(--codebot-text-lg);
+  font-weight: var(--codebot-weight-medium);
+  line-height: var(--codebot-leading-lg);
+  overflow-wrap: anywhere;
+}
+
+.conversation-interaction-status[data-slot="badge"] {
+  flex: 0 0 auto;
+  gap: var(--codebot-space-1-5);
+  border-radius: var(--codebot-radius-md);
+  font-size: var(--codebot-text-sm);
+  font-weight: var(--codebot-weight-medium);
+}
+
+.conversation-interaction-status svg {
+  width: var(--codebot-icon-sm);
+  height: var(--codebot-icon-sm);
+  flex: 0 0 auto;
+  stroke-width: var(--codebot-icon-stroke);
+}
+
+.conversation-interaction-spinner {
+  animation: ui-spin 1s linear infinite;
+  animation-play-state: var(--codebot-progress-play-state);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conversation-interaction-spinner {
+    animation: none;
+  }
+}

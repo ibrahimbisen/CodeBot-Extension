@@ -1,0 +1,144 @@
+.awaiting-replies {
+  --awaiting-composer-overlap: 14px;
+
+  position: relative;
+  z-index: 9;
+  width: auto;
+  margin: 0 12px calc(-1 * var(--awaiting-composer-overlap));
+  border-color: var(--codebot-queue-border);
+  border-radius: var(--codebot-radius-lg);
+  background: var(--codebot-queue-surface);
+  padding-bottom: var(--awaiting-composer-overlap);
+  animation: queue-panel-in var(--codebot-duration-normal) cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.awaiting-replies.task-list .task-list-header {
+  min-width: 0;
+  flex: 1;
+  border-radius: var(--codebot-radius-lg);
+}
+
+.awaiting-replies-bar {
+  display: flex;
+  align-items: center;
+}
+
+.awaiting-replies-dismiss {
+  margin-inline-end: var(--codebot-space-2);
+  color: var(--codebot-text-muted);
+}
+
+.awaiting-replies-item {
+  align-items: center;
+}
+
+.awaiting-replies-avatar {
+  --agent-avatar-optical-offset: calc(var(--codebot-icon-md) * -0.14);
+
+  width: var(--codebot-icon-md);
+  height: var(--codebot-icon-md);
+  flex: 0 0 auto;
+}
+
+.awaiting-replies-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--codebot-space-2);
+  font-size: var(--codebot-text-md);
+  line-height: var(--codebot-leading-md);
+}
+
+.awaiting-replies-name {
+  flex: 0 0 auto;
+  color: var(--codebot-text-primary);
+  font-weight: var(--codebot-weight-medium);
+}
+
+.awaiting-replies-preview {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--codebot-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.awaiting-replies-state {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--codebot-space-2);
+  color: var(--codebot-text-muted);
+  font-size: var(--codebot-text-sm);
+  line-height: var(--codebot-leading-md);
+}
+
+.awaiting-replies-detail {
+  color: var(--codebot-text-dim);
+}
+
+.awaiting-replies-item[data-state="failed"] .awaiting-replies-state-label {
+  color: var(--codebot-danger-text);
+}
+
+.awaiting-replies-item[data-wait] .awaiting-replies-state-label {
+  color: var(--codebot-warning-text);
+}
+
+.awaiting-replies-item[data-stopped] :is(.awaiting-replies-name, .awaiting-replies-state-label) {
+  color: var(--codebot-text-muted);
+}
+
+.awaiting-replies-item[data-stopped] .task-list-mark-fill {
+  fill: var(--codebot-text-dim);
+}
+
+.awaiting-replies-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.awaiting-replies-stop-icon {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity var(--codebot-duration-fast) ease;
+}
+
+.awaiting-replies-item:is(:hover, :focus-within) .awaiting-replies-stop-icon {
+  opacity: 1;
+}
+
+.awaiting-replies-item:is(:hover, :focus-within)
+  .awaiting-replies-mark:has(.awaiting-replies-stop-icon)
+  .task-list-item-mark {
+  opacity: 0;
+}
+
+.awaiting-replies-open,
+.awaiting-replies-steer,
+.awaiting-replies-stop {
+  flex: 0 0 auto;
+}
+
+.awaiting-replies-item[data-state="active"] .awaiting-replies-state-label {
+  animation: task-list-pulse 1.6s ease-in-out infinite;
+  animation-play-state: var(--task-list-play-state, running);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .awaiting-replies {
+    animation: none;
+  }
+
+  .awaiting-replies-stop-icon {
+    transition: none;
+  }
+
+  .awaiting-replies-item[data-state="active"] .awaiting-replies-state-label {
+    animation: none;
+  }
+}

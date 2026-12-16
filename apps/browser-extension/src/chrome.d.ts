@@ -9,6 +9,8 @@ declare namespace chrome {
     const local: StorageArea & {
       setAccessLevel(options: { accessLevel: "TRUSTED_CONTEXTS" | "TRUSTED_AND_UNTRUSTED_CONTEXTS" }): Promise<void>;
     };
+    /** Lives until the browser closes; the background worker restarts do not clear it. */
+    const session: StorageArea;
     interface StorageChange {
       oldValue?: StoredValue;
       newValue?: StoredValue;

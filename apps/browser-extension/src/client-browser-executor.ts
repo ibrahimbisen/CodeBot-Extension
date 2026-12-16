@@ -43,6 +43,8 @@ interface Attached {
 
 /** What the person allowed for the command that now runs on a tab. A tab has one command at a time. */
 interface TabSession {
+  /** True after the person pressed "Cancel" on the Chrome bar while this command ran: it does nothing more. */
+  cancelled: boolean;
   context: CommandContext;
   origin: string;
   origins: Set<string>;
@@ -50,8 +52,27 @@ interface TabSession {
 
 const attached = new Map<number, Attached>();
 const sessions = new Map<number, TabSession>();
-/** Tabs where the person pressed "Cancel" on the Chrome bar. The next attach needs a new answer. */
+/**
+ * Tabs where the person pressed "Cancel" on the Chrome bar. The next attach needs a new answer. The list is also in
+ * session storage, so that a restart of the background worker does not forget it.
+ */
 const stopped = new Set<number>();
+const STOPPED_KEY = "codebot.client-browser.stopped.v1";
+let restored: Promise<void> = Promise.resolve();
+
+function saveStopped(): void {
+  void chrome.storage.session.set({ [STOPPED_KEY]: [...stopped] }).catch(() => undefined);
+}
+
+function restoreStopped(): Promise<void> {
+  return chrome.storage.session
+    .get(STOPPED_KEY)
+    .then((items) => {
+      const saved = items[STOPPED_KEY];
+      if (Array.isArray(saved)) for (const id of saved) if (typeof id === "number") stopped.add(id);
+    })
+    .catch(() => undefined);
+}
 
 const MOVED_TEXT = "The tab moved to another site. Ask the person to allow that site first.";
 const MOVED_ERROR =
@@ -83,14 +104,21 @@ export function clientTab(tab: chrome.tabs.Tab): ClientTab | null {
 export function installExecutor(): void {
   chrome.debugger.onDetach.addListener((source, reason) => {
     if (source.tabId === undefined) return;
-    if (reason === "canceled_by_user") stopped.add(source.tabId);
+    if (reason === "canceled_by_user") {
+      stopped.add(source.tabId);
+      saveStopped();
+      // The command that runs on this tab stops: its next step fails, and it does not ask to resume.
+      const running = sessions.get(source.tabId);
+      if (running) running.cancelled = true;
+    }
     forget(source.tabId);
   });
   chrome.tabs.onRemoved.addListener((tabId) => {
     forget(tabId);
-    stopped.delete(tabId);
+    if (stopped.delete(tabId)) saveStopped();
     sessions.delete(tabId);
   });
+  restored = restoreStopped();
 }
 
 const worlds = new Map<number, number>();
@@ -120,6 +148,7 @@ async function send(
   params?: ProtocolParams,
   waitMs = SEND_WAIT_MS,
 ): Promise<DynamicRecord> {
+  if (sessions.get(tabId)?.cancelled) throw new BrowserCommandError("denied", STOPPED_ERROR);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const silent = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => reject(new TabNotAnswering("failed", TAB_NOT_ANSWERING)), waitMs);
@@ -149,11 +178,15 @@ async function confirmSite(tabId: number): Promise<void> {
 
 async function attach(tabId: number): Promise<Attached> {
   const session = sessions.get(tabId);
+  await restored;
+  if (session?.cancelled) throw new BrowserCommandError("denied", STOPPED_ERROR);
   await session?.context.addToGroup(tabId).catch(() => undefined);
   if (stopped.has(tabId)) {
     if (!session) throw new BrowserCommandError("denied", STOPPED_ERROR);
     await session.context.allow("resume", session.origin, "");
+    if (session.cancelled) throw new BrowserCommandError("denied", STOPPED_ERROR);
     stopped.delete(tabId);
+    saveStopped();
   }
   await confirmSite(tabId);
   let entry = attached.get(tabId);
@@ -272,7 +305,7 @@ export async function runCommand(command: ClientBrowserCommand, context: Command
   const { id, tab } = await sharedTab(command.tabId);
   const url = tab.url ?? "";
   const origin = originOf(url) ?? "";
-  sessions.set(id, { context, origin, origins: new Set([origin]) });
+  sessions.set(id, { cancelled: false, context, origin, origins: new Set([origin]) });
   try {
     switch (command.kind) {
       case "navigate":
@@ -395,12 +428,16 @@ async function snapshot(id: number): Promise<ClientBrowserResult> {
       `Title: ${value.title}\nURL: ${value.url}\nThis tab shows a PDF. A PDF has no page text for agents. Use a screenshot to read it.`,
       await chrome.tabs.get(id),
     );
+  const frames = Array.isArray(value.frames) ? value.frames.filter(isString) : [];
   const text = [
     `Title: ${value.title}`,
     `URL: ${value.url}`,
     'A ref target: {"ref":"e1"}. A ref names the same element in the next snapshots, until the page removes the element.',
     `Scroll: ${value.scrollY} of ${Math.max(0, value.height - value.viewport)} px.`,
     "",
+    ...frames.map(
+      (origin) => `Note: a frame from another site (${origin}) is on this page. CodeBot cannot read or use it.`,
+    ),
     "Interactive elements:",
     value.elements || "(none)",
     "",
@@ -718,15 +755,22 @@ function pageSnapshot(input: { text: number; elements: number; interactive: stri
     };
   // The page and its frames of the same site. A frame of another site has no document that this script can read.
   const documents: Document[] = [];
+  const hidden = new Set<string>();
   const collect = (doc: Document, depth: number) => {
     documents.push(doc);
     if (depth >= 4) return;
     for (const frame of doc.querySelectorAll("iframe, frame")) {
+      let inner: Document | null = null;
       try {
-        const inner =
-          frame instanceof HTMLIFrameElement || frame instanceof HTMLFrameElement ? frame.contentDocument : null;
-        if (inner) collect(inner, depth + 1);
+        inner = frame instanceof HTMLIFrameElement || frame instanceof HTMLFrameElement ? frame.contentDocument : null;
       } catch {}
+      if (inner) collect(inner, depth + 1);
+      else {
+        // A frame of another site: the snapshot says that it is there, and that it cannot be read.
+        const src = frame.getAttribute("src") ?? "";
+        const origin = URL.canParse(src, doc.baseURI) ? new URL(src, doc.baseURI).origin : "";
+        if (/^https?:/u.test(origin) && origin !== doc.location.origin && hidden.size < 10) hidden.add(origin);
+      }
     }
   };
   collect(document, 0);
@@ -789,6 +833,7 @@ function pageSnapshot(input: { text: number; elements: number; interactive: stri
     title: document.title,
     url: location.href,
     elements: lines.join("\n"),
+    frames: [...hidden],
     text: text.length > input.text ? `${text.slice(0, input.text)}…` : text,
     scrollY: Math.round(window.scrollY),
     height: document.documentElement.scrollHeight,
@@ -971,15 +1016,22 @@ function pageHasText(text: string) {
 function pageLocate(input: { target: ClientBrowserTarget; focus: boolean; interactive: string }) {
   const { target } = input;
   const documents: Document[] = [];
+  const hidden = new Set<string>();
   const collect = (doc: Document, depth: number) => {
     documents.push(doc);
     if (depth >= 4) return;
     for (const frame of doc.querySelectorAll("iframe, frame")) {
+      let inner: Document | null = null;
       try {
-        const inner =
-          frame instanceof HTMLIFrameElement || frame instanceof HTMLFrameElement ? frame.contentDocument : null;
-        if (inner) collect(inner, depth + 1);
+        inner = frame instanceof HTMLIFrameElement || frame instanceof HTMLFrameElement ? frame.contentDocument : null;
       } catch {}
+      if (inner) collect(inner, depth + 1);
+      else {
+        // A frame of another site: the snapshot says that it is there, and that it cannot be read.
+        const src = frame.getAttribute("src") ?? "";
+        const origin = URL.canParse(src, doc.baseURI) ? new URL(src, doc.baseURI).origin : "";
+        if (/^https?:/u.test(origin) && origin !== doc.location.origin && hidden.size < 10) hidden.add(origin);
+      }
     }
   };
   collect(document, 0);

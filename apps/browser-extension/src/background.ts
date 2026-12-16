@@ -119,11 +119,8 @@ const panels = new Set<chrome.runtime.Port>();
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== PANEL_PORT || !port.sender?.url?.startsWith(chrome.runtime.getURL(PANEL_PAGE))) return;
   panels.add(port);
-  void leaveToPanel();
-  port.onDisconnect.addListener(() => {
-    panels.delete(port);
-    clientBrowser.panelClosed();
-  });
+  void clientBrowser.hold();
+  port.onDisconnect.addListener(() => panels.delete(port));
 });
 
 const clientBrowser = startClientBrowser({
@@ -131,15 +128,6 @@ const clientBrowser = startClientBrowser({
   hasSession: async () => (await readSession()) !== null,
   ensureOffscreen,
 });
-
-/**
- * The panel takes the host connection, so the offscreen document closes. It does not close while a command of an
- * agent runs: that command answers through the connection of the offscreen document, and a close would lose it.
- */
-async function leaveToPanel(): Promise<void> {
-  if (clientBrowser.busy()) await clientBrowser.idle();
-  if (panels.size > 0) await chrome.offscreen.closeDocument().catch(() => undefined);
-}
 
 // With no session, no page holds the host connection.
 chrome.storage.onChanged.addListener((changes, area) => {

@@ -36,7 +36,6 @@ const DEADLINE_MARGIN_MS = 10_000;
 const LATE = "The command took too long, and the agent was told that it did not run.";
 const NOT_VALID =
   "The extension did not accept the command. A URL must start with http or https, wait_for takes at most 30000 ms, and a target has one of the keys ref, css, text or x and y.";
-const IDLE_GRACE_MS = 5_000;
 
 function lateAnswer(id: string): ClientBrowserAnswer {
   return { id, ok: false, code: "timeout", error: LATE };
@@ -70,11 +69,8 @@ interface Options {
 }
 
 export interface ClientBrowserWorker {
-  panelClosed: () => void;
-  /** True while a command from an agent runs or waits for the person. */
-  busy: () => boolean;
-  /** Resolves when no command runs, and the answer of the last one has had time to leave. */
-  idle: () => Promise<void>;
+  /** Makes sure that the offscreen document, the only owner of the host link, runs while a person is signed in. */
+  hold: () => Promise<void>;
 }
 
 function fromExtensionPage(sender: chrome.runtime.MessageSender): boolean {
@@ -160,8 +156,6 @@ export function startClientBrowser(options: Options): ClientBrowserWorker {
   // One queue for each tab (and for the open commands of each agent), so that a question on one tab does not block
   // the other tabs.
   const queues = new Map<string, Promise<unknown>>();
-  let running = 0;
-  let idleWaiters: (() => void)[] = [];
   let changeTimer: ReturnType<typeof setTimeout> | undefined;
   const downloadGuards = new Map<string, DownloadGuard>();
   const deadlines = new Map<string, number>();
@@ -176,7 +170,7 @@ export function startClientBrowser(options: Options): ClientBrowserWorker {
   }
 
   async function hold(): Promise<void> {
-    if (options.panelOpen() || !(await options.hasSession())) return;
+    if (!(await options.hasSession())) return;
     await options.ensureOffscreen();
     await chrome.runtime.sendMessage({ kind: BROWSER_HOLD_MESSAGE }).catch(() => undefined);
   }
@@ -332,17 +326,10 @@ export function startClientBrowser(options: Options): ClientBrowserWorker {
     const deadline = Date.now() + CLIENT_BROWSER_COMMAND_TIMEOUT_MS - DEADLINE_MARGIN_MS;
     deadlines.set(event.id, deadline);
     const key = event.command.kind === "open" ? `agent:${event.agentId}` : `tab:${event.command.tabId}`;
-    running += 1;
     const work = (queues.get(key) ?? Promise.resolve())
       .then(() => (Date.now() >= deadline ? lateAnswer(event.id) : execute(event, labels)))
       .finally(() => {
         deadlines.delete(event.id);
-        running -= 1;
-        if (running === 0) {
-          const waiters = idleWaiters;
-          idleWaiters = [];
-          for (const wake of waiters) wake();
-        }
       });
     const tail = work.catch(() => undefined);
     queues.set(key, tail);
@@ -350,12 +337,6 @@ export function startClientBrowser(options: Options): ClientBrowserWorker {
       if (queues.get(key) === tail) queues.delete(key);
     });
     return work;
-  }
-
-  async function idle(): Promise<void> {
-    while (running > 0) await new Promise<void>((resolve) => idleWaiters.push(resolve));
-    await sleep(IDLE_GRACE_MS);
-    if (running > 0) await idle();
   }
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -429,10 +410,6 @@ export function startClientBrowser(options: Options): ClientBrowserWorker {
   setTimeout(() => void hold().catch(() => undefined), 2_000);
 
   return {
-    panelClosed: () => {
-      setTimeout(() => void hold().catch(() => undefined), 1_000);
-    },
-    busy: () => running > 0,
-    idle,
+    hold,
   };
 }

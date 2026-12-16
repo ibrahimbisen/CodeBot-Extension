@@ -182,6 +182,7 @@ function ServerView(props: { session: ExtensionSession; onSignOut: () => void; o
         capabilities: granted,
         ownComputer: target.role === "owner",
         onPresence: setPresence,
+        passive: true,
       });
       const next = createWorkspace(connection.request, granted, connection.download, connection.transcribe);
       setWorkspace(() => next);
@@ -247,8 +248,8 @@ function ServerView(props: { session: ExtensionSession; onSignOut: () => void; o
     return { hostId: view.hostId, request: connection.request, capabilities };
   }
 
-  // The panel holds the port, and so takes the work of the offscreen document, only while its own link is ready.
-  // In the "connecting" and "failed" states no page would handle the commands of agents.
+  // The panel holds the port, and so takes the posts from X, only while its own connection is ready. The commands of
+  // agents always go to the offscreen document, never to the panel.
   let holdingPort: (hold: boolean) => void = () => undefined;
   createEffect(
     () => view.status === "ready",

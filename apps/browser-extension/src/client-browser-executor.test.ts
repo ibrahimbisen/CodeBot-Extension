@@ -35,15 +35,26 @@ const fake: FakeChrome = {
   onGoBack: () => undefined,
 };
 
+const NO_FRAMES: string[] = [];
 const SNAPSHOT_VALUE = {
   pdf: false,
   title: "A",
   url: `${SITE_A}/`,
   elements: "",
+  frames: NO_FRAMES,
   text: "page text",
   scrollY: 0,
   height: 100,
   viewport: 100,
+};
+
+const stored = new Map<string, chrome.storage.StoredValue>();
+const SAVED_STOP = "codebot.client-browser.stopped.v1";
+const sessionStorageFake = {
+  get: async (key: string) => ({ [key]: stored.get(key) ?? null }),
+  set: async (items: { [key: string]: chrome.storage.StoredValue }) => {
+    for (const [key, value] of Object.entries(items)) stored.set(key, value);
+  },
 };
 
 function evaluate(expression: string) {
@@ -62,6 +73,7 @@ function evaluate(expression: string) {
 
 beforeAll(() => {
   vi.stubGlobal("chrome", {
+    storage: { session: sessionStorageFake },
     tabs: {
       get: async () => ({ ...fake.tab }),
       goBack: async () => {
@@ -223,6 +235,57 @@ describe("the person pressed Cancel on the Chrome bar (EX5)", () => {
     };
     const error = await failure(runCommand(snapshot(), context()));
     expect(error.code).toBe("denied");
+  });
+});
+
+describe("the stop survives a restart of the background worker (EX5)", () => {
+  it("does not ask to resume for a command that was running when the person pressed Cancel", async () => {
+    const asked: AskKind[] = [];
+    const error = await failure(
+      runCommand(
+        snapshot(),
+        context(async (kind) => {
+          asked.push(kind);
+          for (const listener of fake.detachListeners) listener({ tabId: fake.tab.id }, "canceled_by_user");
+        }),
+      ),
+    );
+    expect(error.code).toBe("denied");
+    expect(asked).toEqual(["site"]);
+    expect(fake.calls).not.toContain("attach");
+  });
+  it("still asks to resume after the module loads again, and stops the running command", async () => {
+    await runCommand(snapshot(), context());
+    const tabId = fake.tab.id;
+    for (const listener of fake.detachListeners) listener({ tabId }, "canceled_by_user");
+    expect(stored.get(SAVED_STOP)).toContain(tabId);
+    vi.resetModules();
+    fake.detachListeners = [];
+    const fresh = await import("./client-browser-executor");
+    fresh.installExecutor();
+    const asked: AskKind[] = [];
+    await fresh.runCommand(
+      { kind: "snapshot", tabId: String(tabId) },
+      context(async (kind) => {
+        asked.push(kind);
+      }),
+    );
+    expect(asked).toEqual(["site", "resume"]);
+    expect(stored.get(SAVED_STOP)).not.toContain(tabId);
+  });
+});
+
+describe("a frame from another site (EX7)", () => {
+  it("says in the snapshot that the frame is there and cannot be read", async () => {
+    const before = SNAPSHOT_VALUE.frames;
+    SNAPSHOT_VALUE.frames = ["https://pay.example"];
+    try {
+      const result = await runCommand(snapshot(), context());
+      expect(result.text).toContain("a frame from another site (https://pay.example)");
+      expect(result.text).toContain("cannot read");
+    } finally {
+      SNAPSHOT_VALUE.frames = before;
+    }
   });
 });
 

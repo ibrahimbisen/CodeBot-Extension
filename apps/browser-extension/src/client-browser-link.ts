@@ -31,6 +31,12 @@ export function createClientBrowserLink(options: {
   /** True when the person is the owner of the computer. Only then does the tab list go out without a choice. */
   ownComputer: boolean;
   onPresence?: (presence: ClientBrowserPresence) => void;
+  /**
+   * Only one page of the extension (the offscreen document) tells the host about this Chrome and runs its commands.
+   * A passive link only reads the presence, for the screen. With two active links the host would list one Chrome twice,
+   * and a command could go to a page that has closed.
+   */
+  passive?: boolean;
 }): ClientBrowserLink {
   const supported = options.capabilities.includes(CLIENT_BROWSER_CAPABILITY);
   let disposed = false;
@@ -46,7 +52,7 @@ export function createClientBrowserLink(options: {
     );
     if (disposed) return;
     options.onPresence?.(presence);
-    if (!supported || (!presence.sharing && !shared)) return;
+    if (options.passive || !supported || (!presence.sharing && !shared)) return;
     const body = { sharing: presence.sharing, tabs: presence.tabs.map((tab) => ({ ...tab })) };
     const text = JSON.stringify(body);
     const since = Date.now() - lastPostedAt;
@@ -99,7 +105,7 @@ export function createClientBrowserLink(options: {
 
   return {
     handleEvent(event) {
-      if (!supported || disposed || event.type !== CLIENT_BROWSER_EVENT) return;
+      if (options.passive || !supported || disposed || event.type !== CLIENT_BROWSER_EVENT) return;
       void run(event);
     },
     refresh() {
@@ -109,6 +115,11 @@ export function createClientBrowserLink(options: {
     },
     dispose() {
       disposed = true;
+      // The host would keep this Chrome listed for up to 75 s, and send commands to it.
+      if (shared && !options.passive)
+        void options
+          .request("POST", CLIENT_BROWSER_ROUTES.presence, () => undefined, { sharing: false, tabs: [] })
+          .catch(() => undefined);
       clearInterval(heartbeat);
       clearTimeout(trailing);
       chrome.runtime.onMessage.removeListener(changed);

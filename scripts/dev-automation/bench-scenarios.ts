@@ -59,7 +59,7 @@ const TURN_TIMEOUT_MS = 8 * MINUTE;
 
 const SHOWCASE: SeedPlan = { kind: "seed", scale: NO_SCALE };
 
-function scaled(raw: string): SeedPlan {
+function scaled(raw: string): Extract<SeedPlan, { kind: "seed" }> {
   return { kind: "seed", scale: parseSeedScale(raw) };
 }
 

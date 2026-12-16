@@ -118,11 +118,6 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
-    plugins: [
-      tailwindcss(),
-      solidPlugin(),
-      extensionManifest(apiUrl, development),
-      xContentScript(development),
-    ],
+    plugins: [tailwindcss(), solidPlugin(), extensionManifest(apiUrl, development), xContentScript(development)],
   };
 });

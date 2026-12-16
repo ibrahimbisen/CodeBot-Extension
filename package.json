@@ -80,6 +80,8 @@
     "node": ">=24.0.0"
   },
   "scripts": {
+    "lint": "biome check --diagnostic-level=error",
+    "test": "vitest run",
     "typecheck:browser-extension": "bun run --cwd apps/browser-extension typecheck",
     "typecheck:contracts": "bun run --cwd packages/contracts typecheck",
     "typecheck:i18n": "bun run --cwd packages/i18n typecheck",

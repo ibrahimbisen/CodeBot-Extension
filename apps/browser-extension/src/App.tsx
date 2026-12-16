@@ -8,15 +8,7 @@ import type { RemoteTeamHost } from "@codebot/team-client/remote-directory";
 import { useText } from "@codebot/ui/text";
 import { createSignal, createStore, Match, onSettled, Show, Switch } from "solid-js";
 import { AgentSettingsScreen } from "./AgentSettingsScreen";
-import {
-  endSession,
-  readAccount,
-  SignInIssue,
-  saveAnalyticsAnswer,
-  signInOutcome,
-  startEmailSignIn,
-  verifyEmailCode,
-} from "./account";
+import { endSession, readAccount, saveAnalyticsAnswer } from "./account";
 import { identify, type SignInMethod, track } from "./analytics";
 import { BrowserAsks } from "./BrowserSharing";
 import { ChannelScreen } from "./ChannelScreen";
@@ -49,12 +41,9 @@ import {
   type XStatusAnswer,
 } from "./x-messages";
 
-const EMAIL_START_KEY_LIFE_MS = 10 * 60_000;
-
 export function App() {
   const [session, setSession] = createSignal<ExtensionSession | null>(null);
   const [login, setLogin] = createSignal<CentralAuthState>({ status: "loading" });
-  let emailStart: { email: string; key: string; at: number } | null = null;
   let openTracked = false;
 
   function trackOpened(signedIn: boolean) {
@@ -102,44 +91,6 @@ export function App() {
     void checkSession();
   });
 
-  function showIssue(error: unknown): void {
-    if (!(error instanceof SignInIssue)) throw error;
-    const issue = error.issue;
-    const current = login();
-    setLogin(current.status === "code_sent" ? { ...current, issue } : { status: "error", issue });
-  }
-
-  async function requestCode(email: string) {
-    const attempt =
-      emailStart?.email === email && Date.now() - emailStart.at < EMAIL_START_KEY_LIFE_MS
-        ? emailStart
-        : { email, key: crypto.randomUUID(), at: Date.now() };
-    emailStart = attempt;
-    try {
-      const challenge = await startEmailSignIn(email, attempt.key);
-      emailStart = null;
-      setLogin({
-        status: "code_sent",
-        challengeId: challenge.challengeId,
-        email,
-        expiresAt: challenge.expiresAt,
-        resendAvailableAt: challenge.resendAt,
-        ...(challenge.developmentCode ? { developmentCode: challenge.developmentCode } : {}),
-      });
-    } catch (error) {
-      showIssue(error);
-    }
-  }
-
-  async function verify(challengeId: string, code: string, referralCode?: string) {
-    try {
-      await signedIn(await verifyEmailCode(challengeId, code, referralCode), "email");
-    } catch (error) {
-      void track("account_sign_in_completed", { method: "email", ...signInOutcome(error) });
-      showIssue(error);
-    }
-  }
-
   async function signOut(reason: "user" | "session_ended") {
     const current = session();
     await track("account_sign_out", { reason });
@@ -156,17 +107,7 @@ export function App() {
         keyed
         fallback={
           <div class="ext-login">
-            <SignInScreen
-              login={login()}
-              onRetry={checkSession}
-              onRequestEmailCode={requestCode}
-              onVerifyEmailCode={verify}
-              onReset={async () => {
-                emailStart = null;
-                setLogin({ status: "signed_out" });
-              }}
-              onSignedIn={(next) => signedIn(next, "web")}
-            />
+            <SignInScreen login={login()} onRetry={checkSession} onSignedIn={(next) => signedIn(next, "password")} />
           </div>
         }
       >

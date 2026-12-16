@@ -4,9 +4,8 @@ import { build, defineConfig, type Plugin } from "vite";
 import rootPackage from "../../package.json" with { type: "json" };
 import { X_PAGE_RULES_ROUTE } from "../../packages/contracts/src/browser-extension-x";
 
-const PRODUCTION_API_URL = "https://api.codebot.example";
-const PRODUCTION_WEB_URL = "https://codebot.example";
-const PRODUCTION_ANALYTICS_URL = "https://analytics.codebot.example/api";
+// The CodeBot account service. The extension signs in there with an email and a password, and lists the computers.
+const PRODUCTION_API_URL = "https://account.bisencloud.com";
 
 function loopbackCaptureUrl(value: string | undefined): string | null {
   if (!value || !URL.canParse(value)) return null;
@@ -14,15 +13,16 @@ function loopbackCaptureUrl(value: string | undefined): string | null {
   return url.protocol === "http:" && (url.hostname === "127.0.0.1" || url.hostname === "localhost") ? url.origin : null;
 }
 
-function analyticsUrl(apiUrl: string, development: boolean): string {
+function analyticsUrl(): string {
   const capture = loopbackCaptureUrl(process.env.CODEBOT_ANALYTICS_CAPTURE_URL);
   if (capture) return capture;
-  return !development && apiUrl === PRODUCTION_API_URL ? PRODUCTION_ANALYTICS_URL : "";
+  // CodeBot has no analytics service: the extension sends no analytics events.
+  return "";
 }
 
 const X_CONTENT_SCRIPT = "x-content.js";
 
-function extensionManifest(apiUrl: string, webUrl: string, development: boolean): Plugin {
+function extensionManifest(apiUrl: string, development: boolean): Plugin {
   return {
     name: "codebot-extension-manifest",
     generateBundle() {
@@ -40,7 +40,6 @@ function extensionManifest(apiUrl: string, webUrl: string, development: boolean)
         permissions: [
           "sidePanel",
           "storage",
-          "identity",
           "offscreen",
           "alarms",
           "notifications",
@@ -50,12 +49,6 @@ function extensionManifest(apiUrl: string, webUrl: string, development: boolean)
           "downloads",
         ],
         host_permissions: hostPermissions,
-        externally_connectable: {
-          matches: [
-            `${new URL(webUrl).origin}/*`,
-            ...(development ? ["http://localhost/*", "http://127.0.0.1/*"] : []),
-          ],
-        },
         content_scripts: [
           {
             matches: [
@@ -98,13 +91,11 @@ function xContentScript(development: boolean): Plugin {
 export default defineConfig(({ mode }) => {
   const development = mode === "development";
   const apiUrl = process.env.VITE_CODEBOT_API_URL ?? PRODUCTION_API_URL;
-  const webUrl = process.env.VITE_CODEBOT_WEB_URL ?? (process.env.VITE_CODEBOT_API_URL ? apiUrl : PRODUCTION_WEB_URL);
   return {
     base: "./",
     define: {
       "import.meta.env.VITE_CODEBOT_API_URL": JSON.stringify(apiUrl),
-      "import.meta.env.VITE_CODEBOT_WEB_URL": JSON.stringify(webUrl),
-      "import.meta.env.VITE_CODEBOT_ANALYTICS_URL": JSON.stringify(analyticsUrl(apiUrl, development)),
+      "import.meta.env.VITE_CODEBOT_ANALYTICS_URL": JSON.stringify(analyticsUrl()),
       "import.meta.env.VITE_CODEBOT_X_RULES_URL": JSON.stringify(
         (development && process.env.VITE_CODEBOT_X_RULES_URL) || `${apiUrl}${X_PAGE_RULES_ROUTE}`,
       ),
@@ -130,7 +121,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       tailwindcss(),
       solidPlugin(),
-      extensionManifest(apiUrl, webUrl, development),
+      extensionManifest(apiUrl, development),
       xContentScript(development),
     ],
   };

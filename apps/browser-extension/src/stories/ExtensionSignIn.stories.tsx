@@ -16,14 +16,7 @@ function SignIn(props: { login: CentralAuthState }) {
   return (
     <PanelFrame>
       <div class="ext-login">
-        <SignInScreen
-          login={props.login}
-          onRetry={async () => undefined}
-          onRequestEmailCode={async () => undefined}
-          onVerifyEmailCode={async () => undefined}
-          onReset={async () => undefined}
-          onSignedIn={async () => undefined}
-        />
+        <SignInScreen login={props.login} onRetry={async () => undefined} onSignedIn={async () => undefined} />
       </div>
     </PanelFrame>
   );
@@ -33,27 +26,12 @@ export const SignedOut: Story = { render: () => <SignIn login={{ status: "signed
 
 export const CheckingSession: Story = { render: () => <SignIn login={{ status: "loading" }} /> };
 
-export const CodeSent: Story = {
-  render: () => (
-    <SignIn
-      login={{
-        status: "code_sent",
-        challengeId: "challenge-story",
-        email: "person@example.com",
-        expiresAt: Date.now() + 600_000,
-        resendAvailableAt: Date.now() + 60_000,
-        developmentCode: "4K7Q2ZPM",
-      }}
-    />
-  ),
-};
-
-export const Cancelled: Story = {
+export const SessionCheckFailed: Story = {
   render: () => (
     <SignIn
       login={{
         status: "error",
-        issue: { code: "sign_in_cancelled", message: "The sign-in did not finish. Try again." },
+        issue: { code: "session_failed", message: "Could not check this session." },
       }}
     />
   ),

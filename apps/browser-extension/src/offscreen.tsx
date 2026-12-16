@@ -5,7 +5,7 @@ import { currentText, TextProvider } from "@codebot/ui/text";
 import { render } from "@solidjs/web";
 import { type ClientBrowserLink, createClientBrowserLink } from "./client-browser-link";
 import { BROWSER_HOLD_MESSAGE } from "./client-browser-messages";
-import { readServerId, readSession, useStorageArea } from "./extension-storage";
+import { clearSession, readServerId, readSession, useStorageArea } from "./extension-storage";
 import { createHostConnection, type HostConnection } from "./host-connection";
 import { xSend, xStatus } from "./x-agent";
 import {
@@ -47,6 +47,10 @@ interface Target {
   link: ClientBrowserLink;
 }
 
+// A failed connection is not tried again at once. Each x.com tab asks about the server, and each try would make a new
+// connection to it.
+const FAILURE_HOLD_MS = 30_000;
+let failure: { token: string; at: number; error: unknown } | null = null;
 let target: Target | null = null;
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -65,23 +69,30 @@ async function currentTarget(): Promise<Target | null> {
   const saved = await readServerId();
   if (target && target.token === session.token && (!saved || saved === target.hostId)) return target;
   drop();
+  if (failure && failure.token === session.token && Date.now() - failure.at < FAILURE_HOLD_MS) throw failure.error;
+  failure = null;
   let link: ClientBrowserLink | null = null;
   const connection = await createHostConnection(session, {
     event: (event) => link?.handleEvent(event),
     state: (update) => {
       if (update.state === "online") link?.refresh();
     },
-    sessionEnded: drop,
+    sessionEnded: () => {
+      // The server refused the session: end it, or this page would try the dead token again and again.
+      drop();
+      void clearSession("ended").catch(() => undefined);
+    },
   });
   try {
     const hosts = await connection.listHosts();
     const host = hosts.find((entry) => entry.hostId === saved) ?? hosts[0];
     if (!host) throw new Error(currentText().t("extension.connection.noServers"));
     const capabilities = await connection.connect(host);
-    link = createClientBrowserLink({ request: connection.request, capabilities });
+    link = createClientBrowserLink({ request: connection.request, capabilities, ownComputer: host.role === "owner" });
     target = { token: session.token, hostId: host.hostId, connection, capabilities, link };
     return target;
   } catch (error) {
+    failure = { token: session.token, at: Date.now(), error };
     await connection.dispose();
     throw error;
   }

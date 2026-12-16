@@ -6,7 +6,9 @@ declare namespace chrome {
       set(items: { [key: string]: StoredValue }): Promise<void>;
       remove(keys: string | string[]): Promise<void>;
     }
-    const local: StorageArea;
+    const local: StorageArea & {
+      setAccessLevel(options: { accessLevel: "TRUSTED_CONTEXTS" | "TRUSTED_AND_UNTRUSTED_CONTEXTS" }): Promise<void>;
+    };
     interface StorageChange {
       oldValue?: StoredValue;
       newValue?: StoredValue;

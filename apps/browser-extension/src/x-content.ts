@@ -12,6 +12,7 @@ const STATE = "data-codebot-x";
 const PASS = "data-codebot-x-pass";
 const READY_MS = 30_000;
 const NOT_READY_MS = 5_000;
+const NOT_READY_MAX_MS = 60_000;
 const BUTTON_DEPTH = 40;
 
 let remote: XPageRules | null = null;
@@ -19,6 +20,7 @@ let status: XStatus = { ready: false, labels: null, reason: "not-asked" };
 let retry: number | undefined;
 let logged = "";
 let statusAt = 0;
+let notReadyMs = NOT_READY_MS;
 let asking = false;
 let scheduled = false;
 const composers = new WeakMap<HTMLElement, Element>();
@@ -100,15 +102,17 @@ function explain(reason: string) {
 }
 
 function refreshStatus() {
-  if (asking || Date.now() - statusAt < (status.ready ? READY_MS : NOT_READY_MS)) return;
+  if (asking || Date.now() - statusAt < (status.ready ? READY_MS : notReadyMs)) return;
   asking = true;
   void ask({ kind: X_MESSAGE, action: "status" }, decodeXStatus).then((value) => {
     status = value ?? { ready: false, labels: null, reason: "extension-unavailable" };
     note(`The server check answered: ${status.ready ? "ready" : status.reason}`);
     statusAt = Date.now();
     asking = false;
+    // Each "not ready" answer doubles the wait, up to a minute, so a page does not ask the server all day.
+    notReadyMs = status.ready ? NOT_READY_MS : Math.min(notReadyMs * 2, NOT_READY_MAX_MS);
     window.clearTimeout(retry);
-    retry = window.setTimeout(schedule, (status.ready ? READY_MS : NOT_READY_MS) + 50);
+    retry = window.setTimeout(schedule, (status.ready ? READY_MS : notReadyMs) + 50);
     schedule();
   });
 }
@@ -249,6 +253,8 @@ function armedButtonFrom(target: EventTarget | null): HTMLElement | null {
 document.addEventListener(
   "click",
   (event) => {
+    // A script of the page can send a click. Only a click of the person starts a send to the agent.
+    if (!event.isTrusted) return;
     const button = armedButtonFrom(event.target);
     if (!button) return;
     event.preventDefault();
@@ -260,7 +266,13 @@ document.addEventListener(
 document.addEventListener(
   "keydown",
   (event) => {
-    if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey) || !(event.target instanceof Element)) return;
+    if (
+      !event.isTrusted ||
+      event.key !== "Enter" ||
+      !(event.metaKey || event.ctrlKey) ||
+      !(event.target instanceof Element)
+    )
+      return;
     for (const button of document.querySelectorAll<HTMLElement>(`[${STATE}]`)) {
       if (!composers.get(button)?.contains(event.target)) continue;
       event.preventDefault();

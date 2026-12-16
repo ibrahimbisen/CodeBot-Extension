@@ -30,6 +30,8 @@ export class BrowserCommandError extends Error {
 export interface CommandContext {
   groupId: number | null;
   allow: (kind: AskKind, url: string, detail: string) => Promise<void>;
+  /** True when the person allowed this site for always. */
+  approved: (url: string) => Promise<boolean>;
   addToGroup: (tabId: number) => Promise<void>;
   watchDownloads: (url: string, allowed: boolean, action: () => Promise<void>) => Promise<string[]>;
   workingLabel: string;
@@ -39,10 +41,26 @@ interface Attached {
   idle: ReturnType<typeof setTimeout> | undefined;
 }
 
+/** What the person allowed for the command that now runs on a tab. A tab has one command at a time. */
+interface TabSession {
+  context: CommandContext;
+  origin: string;
+  origins: Set<string>;
+}
+
 const attached = new Map<number, Attached>();
-let workingLabel = "";
-let groupTab: (tabId: number) => Promise<void> = async () => undefined;
-const revisions = new Map<number, number>();
+const sessions = new Map<number, TabSession>();
+/** Tabs where the person pressed "Cancel" on the Chrome bar. The next attach needs a new answer. */
+const stopped = new Set<number>();
+
+const MOVED_TEXT = "The tab moved to another site. Ask the person to allow that site first.";
+const MOVED_ERROR =
+  "The tab moved to another site after the person allowed the action. CodeBot did nothing. Take a new snapshot.";
+const STOPPED_ERROR = "The person stopped CodeBot in this tab. Ask the person before you use the tab again.";
+
+function originOf(url: string | undefined): string | null {
+  return isWebUrl(url) && URL.canParse(url) ? new URL(url).origin : null;
+}
 
 export const isWebUrl = (url: string | undefined): url is string => Boolean(url && /^https?:\/\//iu.test(url));
 
@@ -63,12 +81,15 @@ export function clientTab(tab: chrome.tabs.Tab): ClientTab | null {
 }
 
 export function installExecutor(): void {
-  chrome.debugger.onDetach.addListener((source) => {
-    if (source.tabId !== undefined) forget(source.tabId);
+  chrome.debugger.onDetach.addListener((source, reason) => {
+    if (source.tabId === undefined) return;
+    if (reason === "canceled_by_user") stopped.add(source.tabId);
+    forget(source.tabId);
   });
   chrome.tabs.onRemoved.addListener((tabId) => {
     forget(tabId);
-    revisions.delete(tabId);
+    stopped.delete(tabId);
+    sessions.delete(tabId);
   });
 }
 
@@ -107,6 +128,7 @@ async function send(
   try {
     answer = await Promise.race([chrome.debugger.sendCommand({ tabId }, method, params), silent]);
   } catch (error) {
+    if (stopped.has(tabId)) throw new BrowserCommandError("denied", STOPPED_ERROR);
     if (!(error instanceof TabNotAnswering))
       throw new BrowserCommandError("failed", `${method} failed: ${errorText(error)}`);
     await letGo(tabId);
@@ -117,8 +139,23 @@ async function send(
   return isDynamicRecord(answer) ? answer : {};
 }
 
+/** Throws when the tab is no longer on the site that the person allowed. */
+async function confirmSite(tabId: number): Promise<void> {
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  if (!tab) throw new BrowserCommandError("not-found", "The tab closed.");
+  const session = sessions.get(tabId);
+  if (session && originOf(tab.url) !== session.origin) throw new BrowserCommandError("failed", MOVED_ERROR);
+}
+
 async function attach(tabId: number): Promise<Attached> {
-  await groupTab(tabId).catch(() => undefined);
+  const session = sessions.get(tabId);
+  await session?.context.addToGroup(tabId).catch(() => undefined);
+  if (stopped.has(tabId)) {
+    if (!session) throw new BrowserCommandError("denied", STOPPED_ERROR);
+    await session.context.allow("resume", session.origin, "");
+    stopped.delete(tabId);
+  }
+  await confirmSite(tabId);
   let entry = attached.get(tabId);
   if (!entry) {
     await chrome.debugger.attach({ tabId }, "1.3").catch((error: unknown) => {
@@ -130,9 +167,12 @@ async function attach(tabId: number): Promise<Attached> {
   }
   clearTimeout(entry.idle);
   entry.idle = undefined;
-  await overlay(tabId, { step: "show", label: workingLabel, x: 0, y: 0 });
+  await confirmSite(tabId);
+  await overlay(tabId, { step: "show", label: labelOf(tabId), x: 0, y: 0 });
   return entry;
 }
+
+const labelOf = (tabId: number) => sessions.get(tabId)?.context.workingLabel ?? "";
 
 type OverlayInput = Parameters<typeof pageOverlay>[0];
 
@@ -171,9 +211,13 @@ async function world(tabId: number, fresh: boolean): Promise<number> {
 }
 
 async function inPage<I>(tabId: number, script: (input: I) => object, input: I): Promise<DynamicRecord> {
+  const call = `(${script.toString()})(${JSON.stringify(input)})`;
+  const origin = sessions.get(tabId)?.origin;
+  // The page must still be on the site that the person allowed, or the script does not run.
+  const guarded = origin ? `location.origin === ${JSON.stringify(origin)} ? ${call} : { originChanged: true }` : call;
   const evaluate = async (fresh: boolean) =>
     send(tabId, "Runtime.evaluate", {
-      expression: `(${script.toString()})(${JSON.stringify(input)})`,
+      expression: guarded,
       contextId: await world(tabId, fresh),
       returnByValue: true,
       awaitPromise: true,
@@ -188,6 +232,7 @@ async function inPage<I>(tabId: number, script: (input: I) => object, input: I):
   }
   const value = isDynamicRecord(answer.result) ? answer.result.value : null;
   if (!isDynamicRecord(value)) throw new BrowserCommandError("failed", "The page did not answer.");
+  if (value.originChanged === true) throw new BrowserCommandError("failed", MOVED_ERROR);
   return value;
 }
 
@@ -222,11 +267,12 @@ function targetWords(target: ClientBrowserTarget): string {
 }
 
 export async function runCommand(command: ClientBrowserCommand, context: CommandContext): Promise<ClientBrowserResult> {
-  workingLabel = context.workingLabel;
   if (command.kind === "open") return openTab(command.url, context);
-  groupTab = context.addToGroup;
+  if (command.kind === "press") parseKey(command.key);
   const { id, tab } = await sharedTab(command.tabId);
   const url = tab.url ?? "";
+  const origin = originOf(url) ?? "";
+  sessions.set(id, { context, origin, origins: new Set([origin]) });
   try {
     switch (command.kind) {
       case "navigate":
@@ -251,15 +297,16 @@ export async function runCommand(command: ClientBrowserCommand, context: Command
           else if (focused.payment === true || (await focusInClosedShadow(id)))
             await context.allow("payment", url, command.key);
         }
+        await confirmSite(id);
         await pressKey(id, command.key);
-        return result(`Pressed ${command.key}.`, await waitForLoad(id));
+        return await reply(id, `Pressed ${command.key}.`, await waitForLoad(id));
       case "scroll":
         await context.allow("site", url, "");
         return await scroll(id, command.deltaX, command.deltaY);
       case "wait_for":
         if ("ms" in command) {
           await sleep(command.ms);
-          return result(`Waited ${Math.round(command.ms)} ms.`, await chrome.tabs.get(id));
+          return await reply(id, `Waited ${Math.round(command.ms)} ms.`, await chrome.tabs.get(id));
         }
         await context.allow("site", url, "");
         return await waitForText(id, command.text);
@@ -270,7 +317,22 @@ export async function runCommand(command: ClientBrowserCommand, context: Command
     }
   } finally {
     release(id);
+    sessions.delete(id);
   }
+}
+
+/** Answers with the tab only when the tab is still on a site that the person allowed. */
+async function reply(
+  id: number,
+  text: string,
+  tab: chrome.tabs.Tab | null,
+  image: string | null = null,
+): Promise<ClientBrowserResult> {
+  const session = sessions.get(id);
+  if (!session || !tab) return result(text, tab, image);
+  const origin = originOf(tab.url) ?? "";
+  if (session.origins.has(origin) || (await session.context.approved(tab.url ?? ""))) return result(text, tab, image);
+  return result(MOVED_TEXT, null);
 }
 
 async function openTab(url: string, context: CommandContext): Promise<ClientBrowserResult> {
@@ -297,15 +359,18 @@ async function navigate(
     if (!URL.canParse(command.url) || new URL(command.url).origin !== new URL(url).origin)
       await context.allow("site", command.url, command.url);
     if (looksLikeGrant(command.url)) await context.allow("sign-in", command.url, command.url);
+    await confirmSite(id);
+    sessions.get(id)?.origins.add(originOf(command.url) ?? "");
     await chrome.tabs.update(id, { url: command.url });
   } else {
     await context.allow("site", url, command.direction);
+    await confirmSite(id);
     if (command.direction === "back") await chrome.tabs.goBack(id);
     else if (command.direction === "forward") await chrome.tabs.goForward(id);
     else await chrome.tabs.reload(id);
   }
   const tab = await waitForLoad(id);
-  return result(`The tab is at ${tab.url ?? ""}. Title: ${tab.title ?? ""}`, tab);
+  return reply(id, `The tab is at ${tab.url ?? ""}. Title: ${tab.title ?? ""}`, tab);
 }
 
 async function snapshot(id: number): Promise<ClientBrowserResult> {
@@ -325,12 +390,15 @@ async function snapshot(id: number): Promise<ClientBrowserResult> {
     !isNumber(value.viewport)
   )
     throw new BrowserCommandError("failed", "The page gave no snapshot.");
-  const revision = (revisions.get(id) ?? 0) + 1;
-  revisions.set(id, revision);
+  if (value.pdf === true)
+    return result(
+      `Title: ${value.title}\nURL: ${value.url}\nThis tab shows a PDF. A PDF has no page text for agents. Use a screenshot to read it.`,
+      await chrome.tabs.get(id),
+    );
   const text = [
     `Title: ${value.title}`,
     `URL: ${value.url}`,
-    `Snapshot revision: ${revision}. A ref target: {"kind":"ref","ref":"e1","revision":${revision}}.`,
+    'A ref target: {"ref":"e1"}. A ref names the same element in the next snapshots, until the page removes the element.',
     `Scroll: ${value.scrollY} of ${Math.max(0, value.height - value.viewport)} px.`,
     "",
     "Interactive elements:",
@@ -339,7 +407,7 @@ async function snapshot(id: number): Promise<ClientBrowserResult> {
     "Page text:",
     value.text,
   ].join("\n");
-  return result(text, await chrome.tabs.get(id));
+  return reply(id, text, await chrome.tabs.get(id));
 }
 
 async function viewport(id: number): Promise<{ x: number; y: number; width: number; height: number; page: number }> {
@@ -363,7 +431,7 @@ async function screenshot(id: number, tab: chrome.tabs.Tab): Promise<ClientBrows
   try {
     return await capture(id, size);
   } finally {
-    await overlay(id, { step: "show", label: workingLabel, x: 0, y: 0 }).catch(() => undefined);
+    await overlay(id, { step: "show", label: labelOf(id), x: 0, y: 0 }).catch(() => undefined);
   }
 }
 
@@ -392,7 +460,8 @@ async function capture(
     const data = isString(answer.data) ? answer.data : "";
     if (data && data.length <= CLIENT_BROWSER_LIMITS.image) {
       const scaled = step.scale === 1 ? "" : `, scaled to ${Math.round(step.scale * 100)} %`;
-      return result(
+      return reply(
+        id,
         `Screenshot of the visible page, ${size.width}×${size.height} CSS px${scaled}.`,
         await chrome.tabs.get(id),
         data,
@@ -457,12 +526,13 @@ async function click(
   const found = await locate(id, target, false);
   if (looksLikeGrant(url) || looksLikeGrant(found.href)) await context.allow("sign-in", url, found.label);
   if (found.download) await context.allow("download", url, found.href || found.label);
-  await overlay(id, { step: "click", label: workingLabel, x: found.x, y: found.y });
+  await confirmSite(id);
+  await overlay(id, { step: "click", label: labelOf(id), x: found.x, y: found.y });
   const downloads = await context.watchDownloads(url, found.download, () => mouseClick(id, found.x, found.y));
   const tab = await waitForLoad(id);
   const moved = tab.url && tab.url !== url ? ` The tab is now at ${tab.url}.` : "";
   const files = downloads.length ? ` ${downloads.join(" ")}` : "";
-  return result(`Clicked ${found.label}.${moved}${files}`, tab);
+  return reply(id, `Clicked ${found.label}.${moved}${files}`, tab);
 }
 
 async function typeText(
@@ -477,13 +547,18 @@ async function typeText(
   if (found.password) await context.allow("password", url, found.label);
   else if (found.payment) await context.allow("payment", url, found.label);
   if (looksLikeGrant(url)) await context.allow("sign-in", url, found.label);
-  await overlay(id, { step: "point", label: workingLabel, x: found.x, y: found.y });
+  await confirmSite(id);
+  await overlay(id, { step: "point", label: labelOf(id), x: found.x, y: found.y });
   await locate(id, command.target, true);
+  if (!found.password && !found.payment && (await focusInClosedShadow(id)))
+    await context.allow("payment", url, found.label);
+  await confirmSite(id);
   if (command.text) await send(id, "Input.insertText", { text: command.text });
   else await pressKey(id, "Backspace");
   if (command.submit) await pressKey(id, "Enter");
   const tab = command.submit ? await waitForLoad(id) : await chrome.tabs.get(id);
-  return result(
+  return reply(
+    id,
     `Typed ${command.text.length} characters into ${found.label}${command.submit ? " and pressed Enter" : ""}.`,
     tab,
   );
@@ -501,7 +576,8 @@ async function scroll(id: number, deltaX: number, deltaY: number): Promise<Clien
   });
   await sleep(300);
   const after = await viewport(id);
-  return result(
+  return reply(
+    id,
     `Scrolled to ${Math.round(after.y)} of ${Math.max(0, Math.round(after.page - after.height))} px.`,
     await chrome.tabs.get(id),
   );
@@ -512,7 +588,7 @@ async function waitForText(id: number, text: string): Promise<ClientBrowserResul
   const deadline = Date.now() + CLIENT_BROWSER_LIMITS.waitMs;
   for (;;) {
     if ((await inPage(id, pageHasText, text)).found === true)
-      return result(`The page shows "${text}".`, await chrome.tabs.get(id));
+      return reply(id, `The page shows "${text}".`, await chrome.tabs.get(id));
     if (Date.now() > deadline) throw new BrowserCommandError("failed", `The page did not show "${text}" in 30 s.`);
     await sleep(250);
   }
@@ -545,7 +621,7 @@ function typesText(key: string): boolean {
 async function focusInClosedShadow(tabId: number): Promise<boolean> {
   const focused = await send(tabId, "Runtime.evaluate", {
     expression:
-      "(() => { let field = document.activeElement; while (field?.shadowRoot?.activeElement) field = field.shadowRoot.activeElement; return field; })()",
+      "(() => { let field = document.activeElement; for (let depth = 0; depth < 5; depth += 1) { while (field?.shadowRoot?.activeElement) field = field.shadowRoot.activeElement; const inner = (field?.tagName === 'IFRAME' || field?.tagName === 'FRAME') ? field.contentDocument?.activeElement : null; if (!inner) break; field = inner; } return field; })()",
     contextId: await world(tabId, false),
   });
   const objectId = isDynamicRecord(focused.result) ? focused.result.objectId : null;
@@ -562,17 +638,30 @@ async function focusInClosedShadow(tabId: number): Promise<boolean> {
 
 function focusedField() {
   let field = document.activeElement;
-  while (field?.shadowRoot?.activeElement) field = field.shadowRoot.activeElement;
+  for (let depth = 0; depth < 5; depth += 1) {
+    while (field?.shadowRoot?.activeElement) field = field.shadowRoot.activeElement;
+    const inner =
+      field instanceof HTMLIFrameElement || field instanceof HTMLFrameElement
+        ? field.contentDocument?.activeElement
+        : null;
+    if (!inner) break;
+    field = inner;
+  }
   const tokens = (field?.getAttribute("autocomplete") ?? "").split(/\s+/);
-  const opaque =
-    field instanceof HTMLIFrameElement || field instanceof HTMLFrameElement || field instanceof HTMLObjectElement;
+  const opaque = field?.tagName === "IFRAME" || field?.tagName === "FRAME" || field?.tagName === "OBJECT";
   return {
-    password: field instanceof HTMLInputElement && field.type === "password",
+    password: field?.tagName === "INPUT" && field.getAttribute("type")?.toLowerCase() === "password",
     payment: opaque || tokens.some((token) => token.startsWith("cc-")),
   };
 }
 
-async function pressKey(id: number, key: string): Promise<void> {
+interface ParsedKey {
+  modifiers: number;
+  event: { key: string; code: string; keyCode: number; text?: string };
+}
+
+/** Reads a key such as "Control+a". It throws before any question to the person when the key is not known. */
+function parseKey(key: string): ParsedKey {
   const parts = key.split("+");
   const main = parts.pop() || "+";
   let modifiers = 0;
@@ -582,7 +671,7 @@ async function pressKey(id: number, key: string): Promise<void> {
     modifiers |= bit;
   }
   const named = NAMED_KEYS[main === " " ? "Space" : main];
-  let event: { key: string; code: string; keyCode: number; text?: string };
+  let event: ParsedKey["event"];
   if (named) event = { key: main === "Space" ? " " : main, ...named };
   else if ([...main].length === 1) {
     const upper = main.toUpperCase();
@@ -591,6 +680,11 @@ async function pressKey(id: number, key: string): Promise<void> {
     const code = letter ? `Key${upper}` : digit ? `Digit${main}` : "";
     event = { key: main, code, keyCode: letter || digit ? upper.charCodeAt(0) : 0, text: main };
   } else throw new BrowserCommandError("failed", `Unknown key: ${main}.`);
+  return { modifiers, event };
+}
+
+async function pressKey(id: number, key: string): Promise<void> {
+  const { modifiers, event } = parseKey(key);
   const text = modifiers & (2 | 4) ? undefined : event.text;
   const base = { modifiers, key: event.key, code: event.code, windowsVirtualKeyCode: event.keyCode };
   await send(id, "Input.dispatchKeyEvent", text ? { ...base, type: "keyDown", text } : { ...base, type: "rawKeyDown" });
@@ -605,52 +699,93 @@ function pageSnapshot(input: { text: number; elements: number; interactive: stri
     const text = value.replace(/\s+/g, " ").trim();
     return text.length > max ? `${text.slice(0, max - 1)}…` : text;
   };
-  const refs = new Map<string, WeakRef<Element>>();
+  // Refs stay the same for the same element in all snapshots, so an old ref never names another element.
+  const refs = globalThis.codebotRefs ?? new Map<string, WeakRef<Element>>();
+  const ids = globalThis.codebotRefIds ?? new WeakMap<Element, string>();
   globalThis.codebotRefs = refs;
+  globalThis.codebotRefIds = ids;
+  for (const [ref, kept] of refs) if (!kept.deref()?.isConnected) refs.delete(ref);
+  if (document.contentType === "application/pdf")
+    return {
+      pdf: true,
+      title: document.title,
+      url: location.href,
+      elements: "",
+      text: "",
+      scrollY: 0,
+      height: 0,
+      viewport: 0,
+    };
+  // The page and its frames of the same site. A frame of another site has no document that this script can read.
+  const documents: Document[] = [];
+  const collect = (doc: Document, depth: number) => {
+    documents.push(doc);
+    if (depth >= 4) return;
+    for (const frame of doc.querySelectorAll("iframe, frame")) {
+      try {
+        const inner =
+          frame instanceof HTMLIFrameElement || frame instanceof HTMLFrameElement ? frame.contentDocument : null;
+        if (inner) collect(inner, depth + 1);
+      } catch {}
+    }
+  };
+  collect(document, 0);
   const lines: string[] = [];
   let count = 0;
-  for (const element of document.querySelectorAll(input.interactive)) {
-    if (count >= input.elements) break;
-    if (!(element instanceof HTMLElement)) continue;
-    const box = element.getBoundingClientRect();
-    const style = getComputedStyle(element);
-    if (box.width < 1 || box.height < 1 || style.visibility === "hidden" || style.display === "none") continue;
-    count += 1;
-    const ref = `e${count}`;
-    refs.set(ref, new WeakRef(element));
-    const field = element instanceof HTMLInputElement ? element : null;
-    const tag = element.tagName.toLowerCase();
-    const role = element.getAttribute("role") ?? (tag === "a" ? "link" : field ? `input ${field.type}` : tag);
-    const tokens = (element.getAttribute("autocomplete") ?? "").split(/\s+/);
-    const password = field?.type === "password";
-    const payment = tokens.some((token) => token.startsWith("cc-"));
-    const name = clean(
-      element.getAttribute("aria-label") ||
-        (field?.labels?.[0]?.innerText ?? "") ||
-        element.innerText ||
-        element.getAttribute("placeholder") ||
-        element.getAttribute("title") ||
-        (field && (field.type === "submit" || field.type === "button") ? field.value : ""),
-      120,
-    );
-    let value = "";
-    if (field && !password && !payment && field.type !== "submit" && field.type !== "button") {
-      value = field.type === "checkbox" || field.type === "radio" ? "" : clean(field.value, 80);
-    } else if (element instanceof HTMLTextAreaElement && !payment) value = clean(element.value, 80);
-    else if (element instanceof HTMLSelectElement) value = clean(element.selectedOptions[0]?.text ?? "", 80);
-    const flags = [
-      password ? "password field" : "",
-      payment ? "payment field" : "",
-      field?.checked ? "checked" : "",
-      element.matches(":disabled") ? "disabled" : "",
-    ].filter(Boolean);
-    const href = element instanceof HTMLAnchorElement ? ` -> ${element.href.slice(0, 200)}` : "";
-    lines.push(
-      `[${ref}] ${role} "${name}"${value ? ` value="${value}"` : ""}${flags.length ? ` (${flags.join(", ")})` : ""}${href}`,
-    );
+  for (const doc of documents) {
+    const view = doc.defaultView;
+    if (!view) continue;
+    const frameName = doc === document ? "" : ` (in frame ${clean(doc.title || doc.location.pathname, 40)})`;
+    for (const element of doc.querySelectorAll(input.interactive)) {
+      if (count >= input.elements) break;
+      if (!(element instanceof view.HTMLElement)) continue;
+      const box = element.getBoundingClientRect();
+      const style = view.getComputedStyle(element);
+      if (box.width < 1 || box.height < 1 || style.visibility === "hidden" || style.display === "none") continue;
+      count += 1;
+      let ref = ids.get(element);
+      if (!ref) {
+        ref = `e${globalThis.codebotRefNext ?? 1}`;
+        globalThis.codebotRefNext = (globalThis.codebotRefNext ?? 1) + 1;
+        ids.set(element, ref);
+      }
+      refs.set(ref, new WeakRef(element));
+      const field = element instanceof view.HTMLInputElement ? element : null;
+      const tag = element.tagName.toLowerCase();
+      const role = element.getAttribute("role") ?? (tag === "a" ? "link" : field ? `input ${field.type}` : tag);
+      const tokens = (element.getAttribute("autocomplete") ?? "").split(/\s+/);
+      const password = field?.type === "password";
+      const payment = tokens.some((token) => token.startsWith("cc-"));
+      const name = clean(
+        element.getAttribute("aria-label") ||
+          (field?.labels?.[0]?.innerText ?? "") ||
+          element.innerText ||
+          element.getAttribute("placeholder") ||
+          element.getAttribute("title") ||
+          (field && (field.type === "submit" || field.type === "button") ? field.value : ""),
+        120,
+      );
+      let value = "";
+      if (field && !password && !payment && field.type !== "submit" && field.type !== "button") {
+        value = field.type === "checkbox" || field.type === "radio" ? "" : clean(field.value, 80);
+      } else if (element instanceof view.HTMLTextAreaElement && !payment) value = clean(element.value, 80);
+      else if (element instanceof view.HTMLSelectElement) value = clean(element.selectedOptions[0]?.text ?? "", 80);
+      const flags = [
+        password ? "password field" : "",
+        payment ? "payment field" : "",
+        field?.checked ? "checked" : "",
+        element.matches(":disabled") ? "disabled" : "",
+      ].filter(Boolean);
+      const href = element instanceof view.HTMLAnchorElement ? ` -> ${element.href.slice(0, 200)}` : "";
+      lines.push(
+        `[${ref}] ${role} "${name}"${value ? ` value="${value}"` : ""}${flags.length ? ` (${flags.join(", ")})` : ""}${href}${frameName}`,
+      );
+    }
   }
-  const text = (document.body?.innerText ?? "").replace(/\n{3,}/g, "\n\n").trim();
+  const texts = documents.map((doc) => (doc.body?.innerText ?? "").replace(/\n{3,}/g, "\n\n").trim());
+  const text = texts.filter(Boolean).join("\n\n[Frame]\n");
   return {
+    pdf: false,
     title: document.title,
     url: location.href,
     elements: lines.join("\n"),
@@ -817,51 +952,98 @@ function pageViewport(_input: null) {
 }
 
 function pageHasText(text: string) {
-  return { found: (document.body?.innerText ?? "").toLowerCase().includes(text.toLowerCase()) };
+  const wanted = text.toLowerCase();
+  const search = (doc: Document, depth: number): boolean => {
+    if ((doc.body?.innerText ?? "").toLowerCase().includes(wanted)) return true;
+    if (depth >= 4) return false;
+    for (const frame of doc.querySelectorAll("iframe, frame")) {
+      try {
+        const inner =
+          frame instanceof HTMLIFrameElement || frame instanceof HTMLFrameElement ? frame.contentDocument : null;
+        if (inner && search(inner, depth + 1)) return true;
+      } catch {}
+    }
+    return false;
+  };
+  return { found: search(document, 0) };
 }
 
 function pageLocate(input: { target: ClientBrowserTarget; focus: boolean; interactive: string }) {
   const { target } = input;
+  const documents: Document[] = [];
+  const collect = (doc: Document, depth: number) => {
+    documents.push(doc);
+    if (depth >= 4) return;
+    for (const frame of doc.querySelectorAll("iframe, frame")) {
+      try {
+        const inner =
+          frame instanceof HTMLIFrameElement || frame instanceof HTMLFrameElement ? frame.contentDocument : null;
+        if (inner) collect(inner, depth + 1);
+      } catch {}
+    }
+  };
+  collect(document, 0);
+  const viewOf = (node: Node) => node.ownerDocument?.defaultView ?? window;
   const visible = (element: Element) => {
     const box = element.getBoundingClientRect();
-    const style = getComputedStyle(element);
+    const style = viewOf(element).getComputedStyle(element);
     return box.width >= 1 && box.height >= 1 && style.visibility !== "hidden" && style.display !== "none";
   };
   const nameOf = (element: Element) =>
     (
       element.getAttribute("aria-label") ||
-      (element instanceof HTMLElement ? element.innerText : "") ||
-      (element instanceof HTMLInputElement ? element.value || element.placeholder : "") ||
+      (element instanceof viewOf(element).HTMLElement ? element.innerText : "") ||
+      (element instanceof viewOf(element).HTMLInputElement ? element.value || element.placeholder : "") ||
       element.getAttribute("title") ||
       ""
     )
       .replace(/\s+/g, " ")
       .trim();
+  // The position of the frame of a document in the top page, so that the click lands in the right place.
+  const frameOffset = (doc: Document) => {
+    let x = 0;
+    let y = 0;
+    let view: Window | null = doc.defaultView;
+    while (view && view !== window && view.frameElement) {
+      const frame = view.frameElement.getBoundingClientRect();
+      x += frame.left + view.frameElement.clientLeft;
+      y += frame.top + view.frameElement.clientTop;
+      view = view.parent;
+    }
+    return { x, y };
+  };
   let element: Element | null = null;
   if ("ref" in target) {
     const found = globalThis.codebotRefs?.get(target.ref)?.deref();
     element = found?.isConnected ? found : null;
   } else if ("css" in target) {
     try {
-      element = document.querySelector(target.css);
+      for (const doc of documents) {
+        element = doc.querySelector(target.css);
+        if (element) break;
+      }
     } catch {
       return { found: false, reason: "The CSS selector is not valid." };
     }
   } else if ("text" in target) {
     const wanted = target.text.replace(/\s+/g, " ").trim().toLowerCase();
     let loose: Element | null = null;
-    for (const candidate of document.querySelectorAll(input.interactive)) {
-      if (!visible(candidate)) continue;
-      const name = nameOf(candidate).toLowerCase();
-      if (name === wanted) {
-        element = candidate;
-        break;
+    for (const doc of documents) {
+      for (const candidate of doc.querySelectorAll(input.interactive)) {
+        if (!visible(candidate)) continue;
+        const name = nameOf(candidate).toLowerCase();
+        if (name === wanted) {
+          element = candidate;
+          break;
+        }
+        if (!loose && name.includes(wanted)) loose = candidate;
       }
-      if (!loose && name.includes(wanted)) loose = candidate;
+      if (element) break;
     }
     element ??= loose;
-    if (!element && document.body) {
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (const doc of documents) {
+      if (element || !doc.body) continue;
+      const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const parent = node.parentElement;
         if (parent && visible(parent) && (node.textContent ?? "").toLowerCase().includes(wanted)) {
@@ -871,11 +1053,25 @@ function pageLocate(input: { target: ClientBrowserTarget; focus: boolean; intera
       }
     }
   } else {
-    element = document.elementFromPoint(target.x, target.y);
-    while (element?.shadowRoot) {
-      const inner = element.shadowRoot.elementFromPoint(target.x, target.y);
-      if (!inner || inner === element) break;
-      element = inner;
+    let doc: Document = document;
+    let x = target.x;
+    let y = target.y;
+    element = doc.elementFromPoint(x, y);
+    for (let depth = 0; depth < 4; depth += 1) {
+      while (element?.shadowRoot) {
+        const inner = element.shadowRoot.elementFromPoint(x, y);
+        if (!inner || inner === element) break;
+        element = inner;
+      }
+      const inner =
+        element instanceof HTMLIFrameElement || element instanceof HTMLFrameElement ? element.contentDocument : null;
+      if (!element || !inner) break;
+      const frame = element.getBoundingClientRect();
+      x -= frame.left + element.clientLeft;
+      y -= frame.top + element.clientTop;
+      doc = inner;
+      element = doc.elementFromPoint(x, y) ?? element;
+      if (element === inner.documentElement || element === inner.body) break;
     }
   }
   if (!element) return { found: false };
@@ -887,12 +1083,13 @@ function pageLocate(input: { target: ClientBrowserTarget; focus: boolean; intera
     field = inner;
   }
   const opaque = (node: Element) =>
-    node instanceof HTMLIFrameElement ||
-    node instanceof HTMLFrameElement ||
-    node instanceof HTMLObjectElement ||
+    node.tagName === "IFRAME" ||
+    node.tagName === "FRAME" ||
+    node.tagName === "OBJECT" ||
     (!field.matches(fields) && node.tagName.includes("-") && !node.shadowRoot);
   const tokens = (field.getAttribute("autocomplete") ?? "").split(/\s+/);
-  const link = element.closest("a[href]");
+  const found = element.closest("a[href]");
+  const link = found && found instanceof viewOf(found).HTMLAnchorElement ? found : null;
   let x = 0;
   let y = 0;
   if ("x" in target) {
@@ -901,16 +1098,18 @@ function pageLocate(input: { target: ClientBrowserTarget; focus: boolean; intera
   } else {
     element.scrollIntoView({ block: "center", inline: "center" });
     const box = element.getBoundingClientRect();
-    x = box.left + box.width / 2;
-    y = box.top + box.height / 2;
+    const offset = frameOffset(element.ownerDocument);
+    x = offset.x + box.left + box.width / 2;
+    y = offset.y + box.top + box.height / 2;
   }
-  if (input.focus && field instanceof HTMLElement) {
+  if (input.focus && field instanceof viewOf(field).HTMLElement) {
     field.focus();
-    if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) field.select();
+    if (field instanceof viewOf(field).HTMLInputElement || field instanceof viewOf(field).HTMLTextAreaElement)
+      field.select();
     else if (field.isContentEditable) {
-      const range = document.createRange();
+      const range = field.ownerDocument.createRange();
       range.selectNodeContents(field);
-      const selection = window.getSelection();
+      const selection = viewOf(field).getSelection();
       selection?.removeAllRanges();
       selection?.addRange(range);
     }
@@ -922,9 +1121,9 @@ function pageLocate(input: { target: ClientBrowserTarget; focus: boolean; intera
     x: Math.round(x),
     y: Math.round(y),
     label: name ? `${role} "${name}"` : role,
-    href: link instanceof HTMLAnchorElement ? link.href : "",
-    download: link instanceof HTMLAnchorElement && link.hasAttribute("download"),
-    password: field instanceof HTMLInputElement && field.type === "password",
+    href: link ? link.href : "",
+    download: link ? link.hasAttribute("download") : false,
+    password: field instanceof viewOf(field).HTMLInputElement && field.type === "password",
     payment: [element, field].some(opaque) || tokens.some((token) => token.startsWith("cc-")),
   };
 }

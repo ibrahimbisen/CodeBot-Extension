@@ -7,3 +7,5 @@ interface ImportMetaEnv {
 declare const __CODEBOT_X_NOTES__: boolean;
 
 declare var codebotRefs: Map<string, WeakRef<Element>> | undefined;
+declare var codebotRefIds: WeakMap<Element, string> | undefined;
+declare var codebotRefNext: number | undefined;

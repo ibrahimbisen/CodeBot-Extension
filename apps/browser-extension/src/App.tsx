@@ -6,9 +6,9 @@ import {
 import { sourceText } from "@codebot/i18n";
 import type { RemoteTeamHost } from "@codebot/team-client/remote-directory";
 import { useText } from "@codebot/ui/text";
-import { createSignal, createStore, Match, onSettled, Show, Switch } from "solid-js";
+import { createEffect, createSignal, createStore, Match, onSettled, Show, Switch } from "solid-js";
 import { AgentSettingsScreen } from "./AgentSettingsScreen";
-import { endSession, readAccount, saveAnalyticsAnswer } from "./account";
+import { endSession, readAccount } from "./account";
 import { identify, type SignInMethod, track } from "./analytics";
 import { BrowserAsks } from "./BrowserSharing";
 import { ChannelScreen } from "./ChannelScreen";
@@ -70,7 +70,7 @@ export function App() {
     try {
       const user = await readAccount(saved.token);
       if (!user) {
-        await clearSession();
+        await clearSession("ended");
         setLogin({ status: "signed_out" });
         trackOpened(false);
         return;
@@ -96,7 +96,7 @@ export function App() {
     await track("account_sign_out", { reason });
     setSession(null);
     setLogin({ status: "signed_out" });
-    await clearSession();
+    await clearSession(reason === "user" ? "user" : "ended");
     if (current) await endSession(current.token);
   }
 
@@ -180,6 +180,7 @@ function ServerView(props: { session: ExtensionSession; onSignOut: () => void; o
       browserLink = createClientBrowserLink({
         request: connection.request,
         capabilities: granted,
+        ownComputer: target.role === "owner",
         onPresence: setPresence,
       });
       const next = createWorkspace(connection.request, granted, connection.download, connection.transcribe);
@@ -246,19 +247,40 @@ function ServerView(props: { session: ExtensionSession; onSignOut: () => void; o
     return { hostId: view.hostId, request: connection.request, capabilities };
   }
 
+  // The panel holds the port, and so takes the work of the offscreen document, only while its own link is ready.
+  // In the "connecting" and "failed" states no page would handle the commands of agents.
+  let holdingPort: (hold: boolean) => void = () => undefined;
+  createEffect(
+    () => view.status === "ready",
+    (ready) => holdingPort(ready),
+  );
+
   onSettled(() => {
     void start();
     let closed = false;
+    let wanted = false;
     let port: chrome.runtime.Port | null = null;
-    const holdPort = () => {
-      if (closed) return;
-      port = chrome.runtime.connect({ name: PANEL_PORT });
-      port.onMessage.addListener((message: unknown) => {
+    const connectPort = () => {
+      if (closed || !wanted) return;
+      const next = chrome.runtime.connect({ name: PANEL_PORT });
+      port = next;
+      next.onMessage.addListener((message: unknown) => {
         if (message === OPEN_X_CHAT_MESSAGE && view.status === "ready") void openChatFromX();
       });
-      port.onDisconnect.addListener(() => window.setTimeout(holdPort, 1_000));
+      next.onDisconnect.addListener(() => {
+        if (port === next) port = null;
+        window.setTimeout(connectPort, 1_000);
+      });
     };
-    holdPort();
+    holdingPort = (hold) => {
+      wanted = hold;
+      if (!hold) {
+        const old = port;
+        port = null;
+        old?.disconnect();
+      } else if (!port) connectPort();
+    };
+    holdingPort(view.status === "ready");
     const fromX = (
       message: unknown,
       sender: chrome.runtime.MessageSender,
@@ -267,18 +289,12 @@ function ServerView(props: { session: ExtensionSession; onSignOut: () => void; o
       const request = decodeXRequest(message, X_PANEL_MESSAGE);
       if (!request || sender.tab || request.action === "rules") return undefined;
       const target = xTarget();
+      // Not ready: the worker asks the offscreen document instead.
+      if (!target) return undefined;
       const work: Promise<XStatusAnswer | XSendResult> =
         request.action === "status"
-          ? target
-            ? xStatus(target)
-            : Promise.resolve({ ready: false, reason: "panel-connecting" })
-          : target
-            ? xSend(target, request.payload, request.clientMessageId ?? crypto.randomUUID())
-            : Promise.resolve({
-                ok: false,
-                error: t("extension.connection.connecting", { server: host()?.name ?? "" }),
-                reached: false,
-              });
+          ? xStatus(target)
+          : xSend(target, request.payload, request.clientMessageId ?? crypto.randomUUID());
       void work.then(sendResponse, () =>
         sendResponse({ ok: false, error: t("extension.chat.sendFailed"), reached: true }),
       );
@@ -290,6 +306,7 @@ function ServerView(props: { session: ExtensionSession; onSignOut: () => void; o
     return () => {
       chrome.runtime.onMessage.removeListener(fromX);
       closed = true;
+      holdingPort = () => undefined;
       port?.disconnect();
       window.removeEventListener("pagehide", leave);
       browserLink?.dispose();
@@ -377,11 +394,7 @@ function ServerView(props: { session: ExtensionSession; onSignOut: () => void; o
                         <NewChannelScreen workspace={current()} onClose={back} onCreated={openChannel} />
                       </Match>
                       <Match when={shown.kind === "settings"}>
-                        <SettingsScreen
-                          canShare={canShare()}
-                          onBack={back}
-                          onAnalyticsChanged={(enabled) => void saveAnalyticsAnswer(props.session.token, enabled)}
-                        />
+                        <SettingsScreen canShare={canShare()} ownComputer={host()?.role === "owner"} onBack={back} />
                       </Match>
                       <Match when={shown.kind === "new-folder"}>
                         <NewFolderScreen workspace={current()} onClose={back} onCreated={back} />

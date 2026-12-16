@@ -1,4 +1,4 @@
-import { isDynamicRecord, isNumber } from "@codebot/contracts/runtime-values";
+import { isDynamicRecord, isNumber, isString } from "@codebot/contracts/runtime-values";
 import {
   CLIENT_BROWSER_COMMAND_TIMEOUT_MS,
   CLIENT_BROWSER_LIMITS,
@@ -24,7 +24,9 @@ import {
   decodeAnswer,
   decodeAsks,
   decodeRunRequest,
+  decodeShareTabs,
   decodeSites,
+  SHARE_TABS_KEY,
   SHARING_KEY,
   SITES_KEY,
 } from "./client-browser-messages";
@@ -32,6 +34,9 @@ import {
 const ASK_WAIT_MS = 100_000;
 const DEADLINE_MARGIN_MS = 10_000;
 const LATE = "The command took too long, and the agent was told that it did not run.";
+const NOT_VALID =
+  "The extension did not accept the command. A URL must start with http or https, wait_for takes at most 30000 ms, and a target has one of the keys ref, css, text or x and y.";
+const IDLE_GRACE_MS = 5_000;
 
 function lateAnswer(id: string): ClientBrowserAnswer {
   return { id, ok: false, code: "timeout", error: LATE };
@@ -60,11 +65,16 @@ function siteOf(url: string): string | null {
 
 interface Options {
   panelOpen: () => boolean;
+  hasSession: () => Promise<boolean>;
   ensureOffscreen: () => Promise<void>;
 }
 
 export interface ClientBrowserWorker {
   panelClosed: () => void;
+  /** True while a command from an agent runs or waits for the person. */
+  busy: () => boolean;
+  /** Resolves when no command runs, and the answer of the last one has had time to leave. */
+  idle: () => Promise<void>;
 }
 
 function fromExtensionPage(sender: chrome.runtime.MessageSender): boolean {
@@ -91,7 +101,13 @@ async function sharedGroupId(): Promise<number | null> {
   return groupId;
 }
 
-async function presence(): Promise<ClientBrowserPresence> {
+/**
+ * The tab list that the host gets. The person can switch it on or off. When the person did not choose, the list goes
+ * only to a computer of the person, never to the computer of someone else.
+ */
+async function presence(ownComputer: boolean): Promise<ClientBrowserPresence> {
+  const chosen = decodeShareTabs((await chrome.storage.local.get(SHARE_TABS_KEY))[SHARE_TABS_KEY]);
+  if (!(chosen ?? ownComputer)) return { sharing: false, tabs: [] };
   const [current] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   const rank = (tab: chrome.tabs.Tab) => (tab.id === current?.id ? Number.MAX_SAFE_INTEGER : (tab.lastAccessed ?? 0));
   const tabs = (await chrome.tabs.query({})).filter((tab) => isWebUrl(tab.url));
@@ -129,10 +145,23 @@ async function writeAsks(asks: BrowserAsk[]): Promise<void> {
   else await chrome.storage.local.remove(ASKS_KEY);
 }
 
+// Asks of different tabs run at the same time. One change at a time keeps them from overwriting each other.
+let asksChange: Promise<unknown> = Promise.resolve();
+
+function changeAsks(change: (asks: BrowserAsk[]) => BrowserAsk[]): Promise<void> {
+  const next = asksChange.then(async () => writeAsks(change(await readAsks())));
+  asksChange = next.catch(() => undefined);
+  return next;
+}
+
 export function startClientBrowser(options: Options): ClientBrowserWorker {
   installExecutor();
   const waiting = new Map<string, (choice: AskChoice | "timeout") => void>();
-  let queue: Promise<unknown> = Promise.resolve();
+  // One queue for each tab (and for the open commands of each agent), so that a question on one tab does not block
+  // the other tabs.
+  const queues = new Map<string, Promise<unknown>>();
+  let running = 0;
+  let idleWaiters: (() => void)[] = [];
   let changeTimer: ReturnType<typeof setTimeout> | undefined;
   const downloadGuards = new Map<string, DownloadGuard>();
   const deadlines = new Map<string, number>();
@@ -147,7 +176,7 @@ export function startClientBrowser(options: Options): ClientBrowserWorker {
   }
 
   async function hold(): Promise<void> {
-    if (options.panelOpen()) return;
+    if (options.panelOpen() || !(await options.hasSession())) return;
     await options.ensureOffscreen();
     await chrome.runtime.sendMessage({ kind: BROWSER_HOLD_MESSAGE }).catch(() => undefined);
   }
@@ -185,14 +214,12 @@ export function startClientBrowser(options: Options): ClientBrowserWorker {
         clearInterval(keepAlive);
         clearTimeout(timer);
         void chrome.notifications.clear(`${ASK_NOTIFICATION}${entry.id}`).catch(() => undefined);
-        void readAsks()
-          .then((asks) => writeAsks(asks.filter((item) => item.id !== entry.id)))
+        void changeAsks((asks) => asks.filter((item) => item.id !== entry.id))
           .catch(() => undefined)
           .finally(() => resolve(choice));
       }
       waiting.set(entry.id, finish);
-      void readAsks()
-        .then((asks) => writeAsks([...asks, entry]))
+      void changeAsks((asks) => [...asks, entry])
         .then(() => (options.panelOpen() ? undefined : notify(entry, labels)))
         .catch(() => finish("timeout"));
     });
@@ -284,6 +311,10 @@ export function startClientBrowser(options: Options): ClientBrowserWorker {
       const result = await runCommand(event.command, {
         groupId: await sharedGroupId(),
         allow: (kind, url, detail) => allow(event, labels, kind, url, detail),
+        approved: async (url) => {
+          const site = siteOf(url);
+          return site !== null && (await approvedSites()).includes(site);
+        },
         addToGroup: async (tabId) => {
           await addToGroup(tabId);
         },
@@ -300,23 +331,49 @@ export function startClientBrowser(options: Options): ClientBrowserWorker {
   function run(event: ClientBrowserCommandEvent, labels: AskLabels): Promise<ClientBrowserAnswer> {
     const deadline = Date.now() + CLIENT_BROWSER_COMMAND_TIMEOUT_MS - DEADLINE_MARGIN_MS;
     deadlines.set(event.id, deadline);
-    const work = queue
+    const key = event.command.kind === "open" ? `agent:${event.agentId}` : `tab:${event.command.tabId}`;
+    running += 1;
+    const work = (queues.get(key) ?? Promise.resolve())
       .then(() => (Date.now() >= deadline ? lateAnswer(event.id) : execute(event, labels)))
-      .finally(() => deadlines.delete(event.id));
-    queue = work.catch(() => undefined);
+      .finally(() => {
+        deadlines.delete(event.id);
+        running -= 1;
+        if (running === 0) {
+          const waiters = idleWaiters;
+          idleWaiters = [];
+          for (const wake of waiters) wake();
+        }
+      });
+    const tail = work.catch(() => undefined);
+    queues.set(key, tail);
+    void tail.then(() => {
+      if (queues.get(key) === tail) queues.delete(key);
+    });
     return work;
+  }
+
+  async function idle(): Promise<void> {
+    while (running > 0) await new Promise<void>((resolve) => idleWaiters.push(resolve));
+    await sleep(IDLE_GRACE_MS);
+    if (running > 0) await idle();
   }
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!isDynamicRecord(message) || !fromExtensionPage(sender)) return undefined;
     if (message.kind === BROWSER_RUN_MESSAGE) {
       const request = decodeRunRequest(message);
-      if (!request) return undefined;
+      if (!request) {
+        const id = isDynamicRecord(message.event) ? message.event.id : null;
+        if (!isString(id) || id.length < 1 || id.length > CLIENT_BROWSER_LIMITS.commandId) return undefined;
+        const answer: ClientBrowserAnswer = { id, ok: false, code: "failed", error: NOT_VALID };
+        sendResponse(answer);
+        return undefined;
+      }
       void run(request.event, request.labels).then(sendResponse, () => sendResponse({}));
       return true;
     }
     if (message.kind === BROWSER_PRESENCE_MESSAGE) {
-      void presence().then(
+      void presence(message.ownComputer === true).then(
         (value) => sendResponse({ sharing: value.sharing, tabs: value.tabs.map((tab: ClientTab) => ({ ...tab })) }),
         () => sendResponse({ sharing: false, tabs: [] }),
       );
@@ -327,6 +384,9 @@ export function startClientBrowser(options: Options): ClientBrowserWorker {
     return undefined;
   });
 
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && SHARE_TABS_KEY in changes) changed();
+  });
   chrome.tabs.onUpdated.addListener((_tabId, change) => {
     if (change.groupId !== undefined || change.url || change.title) changed();
   });
@@ -372,5 +432,7 @@ export function startClientBrowser(options: Options): ClientBrowserWorker {
     panelClosed: () => {
       setTimeout(() => void hold().catch(() => undefined), 1_000);
     },
+    busy: () => running > 0,
+    idle,
   };
 }

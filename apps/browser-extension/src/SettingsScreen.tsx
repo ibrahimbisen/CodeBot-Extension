@@ -2,13 +2,16 @@ import { ArrowLeft, ChevronDown, Globe2, SwitchField, Trash2 } from "@codebot/ui
 import { useText } from "@codebot/ui/text";
 import { createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
 import { analyticsLinked, setAnalyticsLinked } from "./analytics";
-import { removeAllowedSite, siteName, useAllowedSites } from "./BrowserSharing";
+import { removeAllowedSite, siteName, storedValue, useAllowedSites } from "./BrowserSharing";
+import { decodeShareTabs, SHARE_TABS_KEY } from "./client-browser-messages";
 import { readSession } from "./extension-storage";
+import { shareTabsText } from "./extension-text";
 
 interface SettingsScreenProps {
   canShare: boolean;
+  /** True when the person is the owner of the computer that the panel shows. */
+  ownComputer: boolean;
   onBack: () => void;
-  onAnalyticsChanged: (enabled: boolean) => void;
 }
 
 export function SettingsScreen(props: SettingsScreenProps) {
@@ -22,7 +25,6 @@ export function SettingsScreen(props: SettingsScreenProps) {
   async function changeAnalytics(enabled: boolean) {
     setLinked(enabled);
     await setAnalyticsLinked(enabled);
-    props.onAnalyticsChanged(enabled);
   }
   return (
     <div class="ext-form-screen">
@@ -44,10 +46,26 @@ export function SettingsScreen(props: SettingsScreenProps) {
             </div>
           </Show>
           <Show when={props.canShare}>
+            <ShareTabsSwitch ownComputer={props.ownComputer} />
             <SharedTabsRow />
           </Show>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ShareTabsSwitch(props: { ownComputer: boolean }) {
+  const chosen = storedValue(SHARE_TABS_KEY, decodeShareTabs, null);
+  const on = () => chosen() ?? props.ownComputer;
+  return (
+    <div class="ext-settings-row">
+      <SwitchField
+        checked={on()}
+        onChange={(enabled) => void chrome.storage.local.set({ [SHARE_TABS_KEY]: enabled }).catch(() => undefined)}
+        label={shareTabsText.label}
+      />
+      <p class="ext-settings-note">{props.ownComputer ? shareTabsText.own : shareTabsText.other}</p>
     </div>
   );
 }

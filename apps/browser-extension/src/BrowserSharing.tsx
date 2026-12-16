@@ -11,8 +11,9 @@ import {
   decodeSites,
   SITES_KEY,
 } from "./client-browser-messages";
+import { resumeAskAction, resumeAskNote, resumeAskTitle } from "./extension-text";
 
-function storedValue<T>(key: string, decode: (value: unknown) => T, initial: T): () => T {
+export function storedValue<T>(key: string, decode: (value: unknown) => T, initial: T): () => T {
   const [value, setValue] = createSignal<{ current: T }>({ current: initial });
   onSettled(() => {
     const read = () =>
@@ -85,6 +86,8 @@ function askTitle(ask: BrowserAsk, t: ReturnType<typeof useText>["t"]): string {
       return t("extension.browser.ask.download", values);
     case "sign-in":
       return t("extension.browser.ask.signIn", values);
+    case "resume":
+      return resumeAskTitle(values);
   }
 }
 
@@ -113,11 +116,16 @@ function AskCard(props: { ask: BrowserAsk; onAnswer: (choice: AskChoice) => void
         <h2 class="ext-ask-title">{askTitle(props.ask, t)}</h2>
       </header>
       <p class="ext-ask-action" dir="auto">
-        {props.ask.kind === "download" && props.ask.detail ? props.ask.detail : actionWords(props.ask, t)}
+        {props.ask.kind === "download" && props.ask.detail
+          ? props.ask.detail
+          : props.ask.kind === "resume"
+            ? resumeAskAction
+            : actionWords(props.ask, t)}
       </p>
       <Show when={sensitive()}>
         <p class="ext-ask-note">
           {props.ask.kind === "sign-in" ? `${t("extension.browser.ask.signInNote")} ` : ""}
+          {props.ask.kind === "resume" ? `${resumeAskNote} ` : ""}
           {t("extension.browser.ask.alwaysNote")}
         </p>
       </Show>

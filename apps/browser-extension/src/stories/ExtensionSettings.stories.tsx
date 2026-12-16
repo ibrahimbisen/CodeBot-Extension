@@ -26,7 +26,7 @@ function Settings(props: { linked: boolean; canShare?: boolean; sites?: boolean 
   });
   return (
     <PanelFrame>
-      <SettingsScreen canShare={props.canShare ?? true} onBack={() => undefined} onAnalyticsChanged={() => undefined} />
+      <SettingsScreen canShare={props.canShare ?? true} ownComputer onBack={() => undefined} />
     </PanelFrame>
   );
 }

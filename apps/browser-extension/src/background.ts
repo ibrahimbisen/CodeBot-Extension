@@ -8,7 +8,7 @@ import {
 import { isDynamicRecord, isString } from "@codebot/contracts/runtime-values";
 import { track } from "./analytics";
 import { startClientBrowser } from "./client-browser-worker";
-import { openXChat } from "./extension-storage";
+import { LABELS_KEY, openXChat, readSession, SESSION_KEY } from "./extension-storage";
 import {
   decodeStorageRequest,
   decodeXLabels,
@@ -24,10 +24,13 @@ import {
   X_PANEL_MESSAGE,
   type XLabels,
   type XRequest,
+  type XStatus,
 } from "./x-messages";
 import { type QueuedPost, readOutbox, retryWait, stillSendable, writeOutbox } from "./x-outbox";
 
 void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+// The pages of web sites (the X content script) must not read the session token. Only pages of the extension may.
+void chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }).catch(() => undefined);
 
 const RULES_KEY = "codebot.x-rules.v1";
 const RULES_CHECK_MS = 60 * 60 * 1_000;
@@ -42,17 +45,33 @@ async function remoteRules(): Promise<XPageRules | null> {
   const stored = isDynamicRecord(saved) ? decodeXPageRules(saved.rules) : null;
   const checkedAt = isDynamicRecord(saved) && typeof saved.checkedAt === "number" ? saved.checkedAt : 0;
   if (Date.now() - checkedAt < RULES_CHECK_MS) return stored;
+  // A failed check counts as a check, so a page load does not start a new request each time.
+  const keepChecked = () =>
+    chrome.storage.local
+      .set({
+        [RULES_KEY]: {
+          rules: stored ? { mention: stored.mention, selectors: { ...stored.selectors } } : null,
+          checkedAt: Date.now(),
+        },
+      })
+      .catch(() => undefined);
   try {
     const have = await xPageRulesHash(stored ?? X_PAGE_RULES_DEFAULT);
     const url = new URL(import.meta.env.VITE_CODEBOT_X_RULES_URL);
     url.searchParams.set("hash", have);
     const response = await fetch(url, { cache: "no-store" });
     const body = await response.json();
-    if (!response.ok || !isDynamicRecord(body) || !isString(body.hash)) return stored;
+    if (!response.ok || !isDynamicRecord(body) || !isString(body.hash)) {
+      await keepChecked();
+      return stored;
+    }
     let next = body.hash === have ? stored : null;
     if (body.rules !== null) {
       const decoded = decodeXPageRules(body.rules);
-      if (!decoded || (await xPageRulesHash(decoded)) !== body.hash) return stored;
+      if (!decoded || (await xPageRulesHash(decoded)) !== body.hash) {
+        await keepChecked();
+        return stored;
+      }
       next = decoded;
     }
     if (next && (await xPageRulesHash(next)) === (await xPageRulesHash(X_PAGE_RULES_DEFAULT))) next = null;
@@ -64,6 +83,7 @@ async function remoteRules(): Promise<XPageRules | null> {
     });
     return next;
   } catch {
+    await keepChecked();
     return stored;
   }
 }
@@ -99,25 +119,61 @@ const panels = new Set<chrome.runtime.Port>();
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== PANEL_PORT || !port.sender?.url?.startsWith(chrome.runtime.getURL(PANEL_PAGE))) return;
   panels.add(port);
-  void chrome.offscreen.closeDocument().catch(() => undefined);
+  void leaveToPanel();
   port.onDisconnect.addListener(() => {
     panels.delete(port);
     clientBrowser.panelClosed();
   });
 });
 
-const clientBrowser = startClientBrowser({ panelOpen: () => panels.size > 0, ensureOffscreen });
+const clientBrowser = startClientBrowser({
+  panelOpen: () => panels.size > 0,
+  hasSession: async () => (await readSession()) !== null,
+  ensureOffscreen,
+});
+
+/**
+ * The panel takes the host connection, so the offscreen document closes. It does not close while a command of an
+ * agent runs: that command answers through the connection of the offscreen document, and a close would lose it.
+ */
+async function leaveToPanel(): Promise<void> {
+  if (clientBrowser.busy()) await clientBrowser.idle();
+  if (panels.size > 0) await chrome.offscreen.closeDocument().catch(() => undefined);
+}
+
+// With no session, no page holds the host connection.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local" || !(SESSION_KEY in changes)) return;
+  statusCache = null;
+  if (changes[SESSION_KEY]?.newValue === undefined) void chrome.offscreen.closeDocument().catch(() => undefined);
+});
+
+// All x.com tabs share one answer about the server. A "not ready" answer holds for a while, so the tabs do not each
+// open a connection to the server every few seconds.
+const NOT_READY_HOLD_MS = 30_000;
+let statusCache: { at: number; answer: Promise<XStatus> } | null = null;
+
+async function sharedStatus(request: XRequest): Promise<XStatus> {
+  const kept = statusCache;
+  if (kept && Date.now() - kept.at < NOT_READY_HOLD_MS) {
+    const answer = await kept.answer;
+    if (!answer.ready) return answer;
+  }
+  if (!(await readSession())) return { ready: false, labels: null, reason: "signed-out" };
+  const pending = ask(request, decodeXStatus);
+  statusCache = { at: Date.now(), answer: pending };
+  return pending;
+}
 
 async function ask<T>(request: XRequest, decode: (value: unknown) => T): Promise<T> {
   const panel = await chrome.runtime.sendMessage({ ...request, kind: X_PANEL_MESSAGE }).catch(() => undefined);
   if (isDynamicRecord(panel)) return decode(panel);
+  if (!(await readSession())) throw new Error("signed-out");
   await ensureOffscreen();
   return decode(await chrome.runtime.sendMessage({ ...request, kind: X_OFFSCREEN_MESSAGE }));
 }
 
 let flushing: Promise<void> | null = null;
-
-const LABELS_KEY = "codebot.x-labels.v1";
 
 async function savedLabels(): Promise<XLabels | null> {
   return decodeXLabels((await chrome.storage.local.get(LABELS_KEY))[LABELS_KEY]);
@@ -275,7 +331,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
   if (request.action === "status") {
-    void ask(request, decodeXStatus).then(
+    void sharedStatus(request).then(
       (status) => {
         if (status.labels) void chrome.storage.local.set({ [LABELS_KEY]: { ...status.labels } }).catch(() => undefined);
         sendResponse(status);

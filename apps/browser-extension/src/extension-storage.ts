@@ -1,8 +1,11 @@
 import type { CentralAuthUser } from "@codebot/contracts/ipc";
 import { isBoolean, isDynamicRecord, isString } from "@codebot/contracts/runtime-values";
-import { PRESENCE_KEY, type PresenceAck } from "./client-browser-messages";
+import { PRESENCE_KEY, type PresenceAck, SHARE_TABS_KEY, SITES_KEY } from "./client-browser-messages";
+import { OUTBOX_KEY } from "./x-outbox";
 
-const SESSION_KEY = "codebot.session.v1";
+export const SESSION_KEY = "codebot.session.v1";
+const ACCOUNT_KEY = "codebot.account.v1";
+export const LABELS_KEY = "codebot.x-labels.v1";
 const DEVICE_KEY = "codebot.device.v1";
 const SERVER_KEY = "codebot.server.v1";
 const HOST_KEY_PREFIX = "codebot.host-key.v1:";
@@ -43,12 +46,37 @@ export async function readSession(): Promise<ExtensionSession | null> {
   return user ? { token: value.token, user } : null;
 }
 
-export function saveSession(session: ExtensionSession): Promise<void> {
-  return local().set({ [SESSION_KEY]: { token: session.token, user: { ...session.user } } });
+/** Removes the data that belongs to one account: the sites that it allowed, the queued X posts and the host keys. */
+async function removeAccountData(): Promise<void> {
+  const all = await local().get(null);
+  const keys = Object.keys(all).filter(
+    (key) => key.startsWith(HOST_KEY_PREFIX) || key.startsWith(HOST_PROTOCOL_PREFIX),
+  );
+  await local().remove([...keys, SITES_KEY, OUTBOX_KEY, LABELS_KEY, SHARE_TABS_KEY, ACCOUNT_KEY]);
 }
 
-export function clearSession(): Promise<void> {
-  return local().remove([SESSION_KEY, SERVER_KEY, OPEN_CHAT_KEY, X_CHATS_KEY]);
+export async function saveSession(session: ExtensionSession): Promise<void> {
+  // Data of another account must not stay for this account.
+  const last = (await local().get(ACCOUNT_KEY))[ACCOUNT_KEY];
+  if (isString(last) && last !== session.user.id) await removeAccountData();
+  await local().set({
+    [SESSION_KEY]: { token: session.token, user: { ...session.user } },
+    [ACCOUNT_KEY]: session.user.id,
+  });
+}
+
+/**
+ * Signs out. The host keys always go, so that "sign out and sign in again" can trust a host with a new key. When the
+ * person signs out, the sites, the queued X posts and the choices go too. When the session only ended, the same
+ * account can sign in again and keep them; another account never gets them (see saveSession).
+ */
+export async function clearSession(scope: "user" | "ended"): Promise<void> {
+  const all = await local().get(null);
+  const keys = Object.keys(all).filter(
+    (key) => key.startsWith(HOST_KEY_PREFIX) || key.startsWith(HOST_PROTOCOL_PREFIX),
+  );
+  await local().remove([SESSION_KEY, SERVER_KEY, OPEN_CHAT_KEY, X_CHATS_KEY, ...keys]);
+  if (scope === "user") await removeAccountData();
 }
 
 export interface ChatToOpen {

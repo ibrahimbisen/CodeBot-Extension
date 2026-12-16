@@ -1,4 +1,4 @@
-import { isDynamicRecord, isOneOf, isString } from "@codebot/contracts/runtime-values";
+import { isBoolean, isDynamicRecord, isOneOf, isString } from "@codebot/contracts/runtime-values";
 import {
   type ClientBrowserCommand,
   type ClientBrowserCommandEvent,
@@ -14,11 +14,13 @@ export const BROWSER_HOLD_MESSAGE = "codebot-browser-hold";
 export const SHARING_KEY = "codebot.client-browser.sharing.v1";
 export const SITES_KEY = "codebot.client-browser.sites.v1";
 export const ASKS_KEY = "codebot.client-browser.asks.v1";
+/** The switch for the tab list. Not set: on for the computers of the person, off for the others. */
+export const SHARE_TABS_KEY = "codebot.client-browser.share-tabs.v1";
 export const PRESENCE_KEY = "codebot.client-browser.presence.v1";
 
 export const CODEBOT_GROUP_TITLE = "CodeBot";
 
-export const ASK_KINDS = ["site", "password", "payment", "download", "sign-in"] as const;
+export const ASK_KINDS = ["site", "password", "payment", "download", "sign-in", "resume"] as const;
 export type AskKind = (typeof ASK_KINDS)[number];
 export const ASK_CHOICES = ["once", "always", "deny"] as const;
 export type AskChoice = (typeof ASK_CHOICES)[number];
@@ -94,4 +96,8 @@ export interface PresenceAck {
   sharing: boolean;
   tabs: number;
   at: number;
+}
+
+export function decodeShareTabs(value: unknown): boolean | null {
+  return isBoolean(value) ? value : null;
 }

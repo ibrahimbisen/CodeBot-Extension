@@ -28,6 +28,8 @@ export interface ClientBrowserLink {
 export function createClientBrowserLink(options: {
   request: TeamApiRequest;
   capabilities: readonly string[];
+  /** True when the person is the owner of the computer. Only then does the tab list go out without a choice. */
+  ownComputer: boolean;
   onPresence?: (presence: ClientBrowserPresence) => void;
 }): ClientBrowserLink {
   const supported = options.capabilities.includes(CLIENT_BROWSER_CAPABILITY);
@@ -39,7 +41,9 @@ export function createClientBrowserLink(options: {
   let sending: Promise<void> = Promise.resolve();
 
   async function syncNow(): Promise<void> {
-    const presence = decodeClientBrowserPresence(await chrome.runtime.sendMessage({ kind: BROWSER_PRESENCE_MESSAGE }));
+    const presence = decodeClientBrowserPresence(
+      await chrome.runtime.sendMessage({ kind: BROWSER_PRESENCE_MESSAGE, ownComputer: options.ownComputer }),
+    );
     if (disposed) return;
     options.onPresence?.(presence);
     if (!supported || (!presence.sharing && !shared)) return;

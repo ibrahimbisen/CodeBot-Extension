@@ -107,9 +107,3 @@ export async function readAccount(token: string): Promise<CentralAuthUser | null
 export async function endSession(token: string): Promise<void> {
   await accountRequest("/v1/mobile-auth/session", { method: "DELETE", token }).catch(() => undefined);
 }
-
-export async function saveAnalyticsAnswer(token: string, enabled: boolean): Promise<void> {
-  await accountRequest("/v1/me/analytics", { method: "PUT", token, body: { enabled, ageMs: 0 } }).catch(
-    () => undefined,
-  );
-}

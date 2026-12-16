@@ -164,6 +164,38 @@
   -webkit-app-region: no-drag;
 }
 
+.server-connection-card-screen {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  padding: var(--codebot-space-6);
+  background: var(--codebot-bg-canvas);
+  place-items: center;
+}
+.server-connection-card {
+  display: grid;
+  max-width: 440px;
+  gap: var(--codebot-space-3);
+  padding: var(--codebot-space-6);
+  border-radius: var(--codebot-radius-card);
+  background: var(--codebot-bg-surface-raised);
+  box-shadow: 0 0 0 1px var(--codebot-border);
+  color: var(--codebot-text-primary);
+}
+.server-connection-card-title {
+  font-size: var(--codebot-text-lg);
+  font-weight: var(--codebot-weight-semibold);
+  text-wrap: balance;
+}
+.server-connection-card .server-connection-detail {
+  margin: 0;
+}
+.server-connection-card .server-connection-actions {
+  flex-wrap: wrap;
+  margin-top: var(--codebot-space-1);
+}
+
 .server-connection-toast-host {
   width: var(--width);
 }

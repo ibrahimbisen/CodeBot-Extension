@@ -38,6 +38,19 @@
   max-width: 280px;
 }
 
+.provider-settings-account .provider-settings-account-usage {
+  width: min(100%, 360px);
+  grid-template-columns: minmax(0, max-content) minmax(var(--codebot-space-8), 1fr) max-content max-content;
+}
+
+.provider-settings-account .provider-settings-account-usage .account-usage-provider {
+  padding: 0;
+}
+
+.provider-settings-account .provider-settings-account-usage .account-usage-windows {
+  grid-column: 1 / -1;
+}
+
 .provider-settings-usage-badge {
   cursor: pointer;
   font: inherit;
@@ -173,4 +186,14 @@
   gap: var(--codebot-space-2);
   color: var(--codebot-text-secondary);
   font-size: var(--codebot-text-sm);
+}
+
+.provider-settings-context-limit-form {
+  display: flex;
+  align-items: center;
+  gap: var(--codebot-space-2);
+}
+
+.provider-settings-context-limit-form .ui-input {
+  width: 7rem;
 }

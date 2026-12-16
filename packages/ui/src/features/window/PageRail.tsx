@@ -28,7 +28,12 @@ import {
   Waypoints,
 } from "@codebot/ui";
 import { AccountUsageDetails, AccountUsageWindowList } from "@codebot/ui/features/account/AccountUsageDetails";
-import { type AccountUsageProviderRow, accountUsageRowKey } from "@codebot/ui/features/account/account-usage-view";
+import {
+  type AccountUsageProviderRow,
+  accountUsageRowKey,
+  type ComputersUsage,
+  computersUsageFor,
+} from "@codebot/ui/features/account/account-usage-view";
 import { useText } from "@codebot/ui/text";
 import { Dynamic, type JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
@@ -161,8 +166,12 @@ function RailButton(props: {
 function UsageCard(props: {
   rows: AccountUsageProviderRow[];
   onSignIn?: ((row: AccountUsageProviderRow) => void) | undefined;
+  computers?: ComputersUsage | undefined;
+  onOpen?: (() => void) | undefined;
 }) {
   const { t } = useText();
+  onSettled(() => props.onOpen?.());
+  const computers = () => computersUsageFor(props.computers, new Set(props.rows.map((row) => row.provider)));
   return (
     <AccountUsageDetails
       rows={props.rows}
@@ -172,6 +181,7 @@ function UsageCard(props: {
       refreshDisabled
       onRefresh={() => undefined}
       onSignIn={props.onSignIn}
+      computers={computers()}
       title={<h2 class="account-usage-popover-title">{t("account.usage.title")}</h2>}
     />
   );
@@ -185,6 +195,8 @@ function UsageRings(props: {
   onOpen: (button: HTMLElement) => void;
   menu?: readonly RailMenuItem[] | undefined;
   onSignIn?: ((row: AccountUsageProviderRow) => void) | undefined;
+  computers?: ComputersUsage | undefined;
+  onCardOpen?: (() => void) | undefined;
 }) {
   const { t, format } = useText();
   const rows = () => [props.row, ...props.shared];
@@ -210,7 +222,9 @@ function UsageRings(props: {
   return (
     <RailButton
       label={label()}
-      card={() => <UsageCard rows={rows()} onSignIn={props.onSignIn} />}
+      card={() => (
+        <UsageCard rows={rows()} onSignIn={props.onSignIn} computers={props.computers} onOpen={props.onCardOpen} />
+      )}
       class="window-rail-usage"
       menu={props.menu && props.menu.length > 0 ? props.menu : undefined}
       onClick={props.onOpen}
@@ -278,13 +292,18 @@ function providerRings(rings: readonly UsageRing[]): UsageRing[] {
   return [...byProvider.values()];
 }
 
-function MoreUsageRings(props: { rings: readonly UsageRing[]; onOpen: (button: HTMLElement) => void }) {
+function MoreUsageRings(props: {
+  rings: readonly UsageRing[];
+  onOpen: (button: HTMLElement) => void;
+  computers?: ComputersUsage | undefined;
+  onCardOpen?: (() => void) | undefined;
+}) {
   const { t } = useText();
   const rows = () => props.rings.flatMap((ring) => [ring.row, ...ring.shared]);
   return (
     <RailButton
       label={t("app.rail.moreUsage", { count: rows().length })}
-      card={() => <UsageCard rows={rows()} />}
+      card={() => <UsageCard rows={rows()} computers={props.computers} onOpen={props.onCardOpen} />}
       class="window-rail-usage window-rail-usage-more"
       onClick={props.onOpen}
     >
@@ -461,6 +480,8 @@ export interface PageRailProps {
   usageRows: readonly AccountUsageProviderRow[];
   usageMenu?: ((row: AccountUsageProviderRow) => readonly RailMenuItem[]) | undefined;
   onUsageSignIn?: ((row: AccountUsageProviderRow) => void) | undefined;
+  computersUsage?: ComputersUsage | undefined;
+  onUsageCardOpen?: (() => void) | undefined;
   customAgentUsage?: readonly CustomAgentUsageRailRow[] | undefined;
   mediaCredits?: readonly MediaCreditsRailRow[] | undefined;
   onMediaCredits?: ((provider: MediaCreditsRailRow["provider"]) => void) | undefined;
@@ -648,7 +669,6 @@ export function PageRail(props: PageRailProps) {
   });
   const [ringSlots, setRingSlots] = createSignal(START_RING_PLACES);
   const ringLayout = createMemo(() => {
-    if (rings().length <= ringSlots()) return { shown: rings(), more: [] };
     const all = providerRings(rings());
     if (all.length <= ringSlots()) return { shown: all, more: [] };
     const kept = new Set([...all].sort((a, b) => ringLeft(a) - ringLeft(b)).slice(0, ringSlots() - 1));
@@ -881,11 +901,18 @@ export function PageRail(props: PageRailProps) {
                   onOpen={props.onUsage}
                   menu={props.usageMenu?.(ring().row)}
                   onSignIn={props.onUsageSignIn}
+                  computers={props.computersUsage}
+                  onCardOpen={props.onUsageCardOpen}
                 />
               )}
             </For>
             <Show when={ringLayout().more.length > 0}>
-              <MoreUsageRings rings={ringLayout().more} onOpen={props.onUsage} />
+              <MoreUsageRings
+                rings={ringLayout().more}
+                onOpen={props.onUsage}
+                computers={props.computersUsage}
+                onCardOpen={props.onUsageCardOpen}
+              />
             </Show>
             <For each={props.customAgentUsage ?? []} keyed={(row) => row.id}>
               {(row) => <CustomAgentUsageButton row={row()} onOpen={props.onUsage} />}

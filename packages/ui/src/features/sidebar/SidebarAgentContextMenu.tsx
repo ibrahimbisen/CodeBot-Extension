@@ -1,6 +1,7 @@
 import {
   AppWindow,
   Archive,
+  ArchiveRestore,
   Bell,
   BellOff,
   CheckCheck,
@@ -110,7 +111,15 @@ export function SidebarAgentContextMenu(menuProps: { agent: AgentProfile; pinned
             <span>{t("sidebar.agentMenu.hide")}</span>
           </ContextMenu.Item>
         </Show>
-        <Show when={props.onArchiveAgent}>
+        <Show when={props.archivedPeekAgentId === menuProps.agent.id ? props.onUnarchiveAgent : undefined}>
+          {(unarchive) => (
+            <ContextMenu.Item onSelectAfterClose={() => unarchive()(menuProps.agent.id)}>
+              <ArchiveRestore class="agent-context-icon size-4" aria-hidden="true" />
+              <span>{t("sidebar.agentMenu.unarchive")}</span>
+            </ContextMenu.Item>
+          )}
+        </Show>
+        <Show when={props.archivedPeekAgentId === menuProps.agent.id ? undefined : props.onArchiveAgent}>
           {(archive) => (
             <ContextMenu.Item onSelectAfterClose={() => archive()(menuProps.agent.id)}>
               <Archive class="agent-context-icon size-4" aria-hidden="true" />

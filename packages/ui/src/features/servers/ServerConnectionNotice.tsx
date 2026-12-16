@@ -44,6 +44,12 @@ export interface ServerConnectionNoticeProps {
   onRetry: () => void;
   onWaitedLong?: ((waited: boolean) => void) | undefined;
   onManage?: () => void;
+  /** A clearer title than the phase title (for example "{name} is offline"). */
+  title?: string | null | undefined;
+  /** Show a failed first load as a still card instead of the loading scene. Not for a cover with `onExited`. */
+  failureCard?: boolean | undefined;
+  /** Opens the server on this computer again. */
+  onLeave?: (() => void) | undefined;
 }
 
 const FIRST_LOAD_TOAST_DELAY_MS = 10_000;
@@ -81,7 +87,14 @@ export function ServerConnectionNotice(props: ServerConnectionNoticeProps) {
     setRound((current) => current + 1);
     props.onRetry();
   };
+  // A first load that failed shows a still card, not the animated loading scene: the user must act or wait, and
+  // the scene costs frames for as long as the server stays away.
+  const card = () =>
+    props.failureCard === true &&
+    props.initial &&
+    (props.phase === "waiting" || props.phase === "blocked" || props.phase === "reconnecting" || !!props.detail);
   const title = () => {
+    if (props.title) return props.title;
     switch (props.phase) {
       case "updating":
         return t("server.connection.updating", { name: props.name });
@@ -118,11 +131,21 @@ export function ServerConnectionNotice(props: ServerConnectionNoticeProps) {
       </Button>
     </Show>
   );
+  const leaveButton = (size: "default" | "sm") => (
+    <Show when={props.onLeave}>
+      {(leave) => (
+        <Button variant="outline" size={size} onClick={() => leave()()}>
+          {t("server.connection.backToThisComputer")}
+        </Button>
+      )}
+    </Show>
+  );
   const actions = () => (
     <>
       <Button variant="outline" disabled={props.busy} onClick={retry}>
         {t("server.connection.retry")}
       </Button>
+      {leaveButton("default")}
       {manageButton("default")}
       {detailsButton("default")}
     </>
@@ -160,6 +183,7 @@ export function ServerConnectionNotice(props: ServerConnectionNoticeProps) {
       <ErrorReference reference={reference()} />
       <div class="server-connection-toast-actions ui-toast-card-actions">
         {detailsButton("sm")}
+        {leaveButton("sm")}
         {manageButton("sm")}
         <Button variant="default" size="sm" onClick={retry}>
           {t("server.connection.retry")}
@@ -170,7 +194,7 @@ export function ServerConnectionNotice(props: ServerConnectionNoticeProps) {
   let toastShown = false;
   createEffect(
     () =>
-      props.initial && !props.ready && waitedLong() && !toastClosed() && !detailsOpen()
+      props.initial && !props.ready && waitedLong() && !toastClosed() && !detailsOpen() && !card()
         ? { title: title(), locked: urgent() }
         : null,
     (message) => {
@@ -213,7 +237,24 @@ export function ServerConnectionNotice(props: ServerConnectionNoticeProps) {
           </section>
         }
       >
-        <Show when={props.screen !== false}>
+        <Show when={props.screen !== false && card()}>
+          <section class="server-connection-card-screen" role="alert" aria-live="assertive">
+            <div class="server-connection-card">
+              <strong class="server-connection-card-title">{title()}</strong>
+              <Show when={detail()}>{(text) => <p class="server-connection-detail">{text()}</p>}</Show>
+              <ErrorReference reference={reference()} />
+              <div class="server-connection-actions">
+                <Button variant="default" disabled={props.busy} onClick={retry}>
+                  {t("server.connection.retry")}
+                </Button>
+                {leaveButton("default")}
+                {manageButton("default")}
+                {detailsButton("default")}
+              </div>
+            </div>
+          </section>
+        </Show>
+        <Show when={props.screen !== false && !card()}>
           <AppLoadingScreen
             label={title()}
             title={title()}

@@ -37,6 +37,8 @@ export interface AttachmentDownloads {
 
 const REMOTE_PREVIEW_URL = /^codebot-remote-attachment:/;
 
+const IMAGE_RETRY_DELAYS_MS = [500, 1_000, 2_000, 4_000];
+
 export function AttachmentCards(props: {
   attachments: AttachmentSummary[];
   mediaSource?: AttachmentMediaSource | undefined;
@@ -50,6 +52,22 @@ export function AttachmentCards(props: {
     playableMediaKind(attachment.mimeType || attachmentMimeTypeForName(attachment.name));
   const isMissing = (attachment: AttachmentSummary) => missing().has(attachment.id);
   const markMissing = (attachment: AttachmentSummary) => setMissing((current) => new Set(current).add(attachment.id));
+  const imageAttempts = new Map<string, number>();
+  const retryImage = (image: HTMLImageElement, attachment: AttachmentSummary) => {
+    const attempt = (imageAttempts.get(attachment.id) ?? 0) + 1;
+    const source = image.getAttribute("src");
+    if (attempt > IMAGE_RETRY_DELAYS_MS.length || !source) {
+      markMissing(attachment);
+      return;
+    }
+    imageAttempts.set(attachment.id, attempt);
+    setTimeout(
+      () => {
+        if (image.isConnected && image.getAttribute("src") === source) image.src = source;
+      },
+      IMAGE_RETRY_DELAYS_MS[attempt - 1],
+    );
+  };
   const [loadingMedia, setLoadingMedia] = createSignal<ReadonlySet<string>>(new Set());
   const [playRequested, setPlayRequested] = createSignal<ReadonlySet<string>>(new Set());
   const started = (attachment: AttachmentSummary) => {
@@ -208,8 +226,9 @@ export function AttachmentCards(props: {
                       alt=""
                       loading="lazy"
                       decoding="async"
-                      onError={() => {
-                        if (attachment.previewUrl) markMissing(attachment);
+                      onLoad={() => imageAttempts.delete(attachment.id)}
+                      onError={(event) => {
+                        if (attachment.previewUrl) retryImage(event.currentTarget, attachment);
                       }}
                     />
                   </span>

@@ -4,17 +4,7 @@ import {
   routineScheduleFromDraft,
   routineScheduleToDraft,
 } from "@codebot/team-client/routine-schedule-draft";
-import {
-  Button,
-  CalendarClock,
-  CopyButton,
-  MessageSquare,
-  MousePointerClick,
-  Play,
-  toast,
-  Webhook,
-  Zap,
-} from "@codebot/ui";
+import { Button, CalendarClock, CopyButton, MousePointerClick, Play, toast, Webhook, Zap } from "@codebot/ui";
 import { createSignal, Show, untrack } from "solid-js";
 import { useText } from "../../text";
 import { RoutineSchedulePicker } from "../conversation/RoutineSchedulePicker";
@@ -43,11 +33,6 @@ const TRIGGERS = (t: AppTranslate): readonly Choice<TriggerType>[] => [
     icon: () => <MousePointerClick aria-hidden="true" />,
   },
   { value: "webhook", label: t("workflow.trigger.type.webhook"), icon: () => <Webhook aria-hidden="true" /> },
-  {
-    value: "message",
-    label: t("workflow.trigger.type.message"),
-    icon: () => <MessageSquare aria-hidden="true" />,
-  },
   { value: "github", label: t("workflow.trigger.type.github"), icon: () => <GitHubIcon /> },
   { value: "discord", label: t("workflow.trigger.type.discord"), icon: () => <DiscordIcon /> },
   { value: "telegram", label: t("workflow.trigger.type.telegram"), icon: () => <TelegramIcon /> },

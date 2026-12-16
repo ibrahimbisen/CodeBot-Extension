@@ -1,4 +1,4 @@
-import { AppWindow, buttonVariants, Clock3, ContextMenu, Lock } from "@codebot/ui";
+import { AppWindow, Archive, buttonVariants, Clock3, ContextMenu, Lock } from "@codebot/ui";
 import type { JSX } from "@solidjs/web";
 import { createSignal, Show } from "solid-js";
 import type { AgentProfile } from "../../data";
@@ -29,6 +29,7 @@ export function SidebarAgentRow(rowProps: { agent: AgentProfile; waiting?: boole
   const title = () => rowProps.agent.title.trim();
   const lockLabel = () => agentAccessLockLabel(rowProps.agent, t);
   const accessLabel = () => (lockLabel() ? `. ${lockLabel()}` : "");
+  const archivedPeek = () => props.archivedPeekAgentId === rowProps.agent.id;
   const inWindow = () => props.windowAgentIds?.has(rowProps.agent.id) ?? false;
   const windowLabel = () => (inWindow() ? `. ${t("sidebar.agentMenu.inWindow")}` : "");
   const paused = () => rowProps.userHidden === true && props.userHiddenAgentsWork !== true;
@@ -46,7 +47,8 @@ export function SidebarAgentRow(rowProps: { agent: AgentProfile; waiting?: boole
   const subagentLabel = () => backgroundActivityLabel(subagents(), processes(), t);
   const working = () => mood() === "working" || subagents() !== undefined;
   const hiddenLabel = () => (hiddenByUser() ? `${t("sidebar.hidden.title")}. ` : "");
-  const draggable = () => chatsDraggable() && !props.compact && !rowProps.waiting && !rowProps.userHidden;
+  const draggable = () =>
+    chatsDraggable() && !props.compact && !rowProps.waiting && !rowProps.userHidden && !archivedPeek();
   const wait = () => {
     const current = state();
     return rowProps.waiting && current?.kind === "waiting" ? current : undefined;
@@ -91,7 +93,7 @@ export function SidebarAgentRow(rowProps: { agent: AgentProfile; waiting?: boole
             "sidebar-agent-row-dragging": draggedChatId() === rowProps.agent.id,
           },
         ]}
-        aria-label={`${rowProps.agent.name}${title() ? `, ${title()}` : ""}${accessLabel()}${windowLabel()}${labelDetail()}${stateLabel() ? `. ${stateLabel()}` : ""}${subagentLabel() ? `. ${subagentLabel()}` : ""}`}
+        aria-label={`${rowProps.agent.name}${title() ? `, ${title()}` : ""}${archivedPeek() ? `, ${t("sidebar.archived.badge")}` : ""}${accessLabel()}${windowLabel()}${labelDetail()}${stateLabel() ? `. ${stateLabel()}` : ""}${subagentLabel() ? `. ${subagentLabel()}` : ""}`}
         title={props.compact ? undefined : routineLabel() || undefined}
         aria-pressed={props.activeAgentId === rowProps.agent.id ? "true" : "false"}
         data-cuelume-navigate=""
@@ -110,6 +112,11 @@ export function SidebarAgentRow(rowProps: { agent: AgentProfile; waiting?: boole
             <span class="agent-row-title">
               <span class="agent-row-name">
                 <strong dir="auto">{rowProps.agent.name}</strong>
+                <Show when={archivedPeek()}>
+                  <span class="agent-row-access" title={t("sidebar.archived.badge")}>
+                    <Archive aria-hidden="true" />
+                  </span>
+                </Show>
                 <Show when={lockLabel()}>
                   <span class="agent-row-access" title={lockLabel()}>
                     <Lock aria-hidden="true" />
@@ -170,12 +177,13 @@ export function SidebarAgentRow(rowProps: { agent: AgentProfile; waiting?: boole
         "sidebar-agent-item",
         {
           "sidebar-agent-item-user-hidden": rowProps.userHidden === true,
+          "sidebar-agent-item-archived-peek": archivedPeek(),
           "sidebar-agent-item-dragging": draggedChatId() === rowProps.agent.id,
           "sidebar-drag-shifting": dragOffset(rowProps.agent.id).y !== 0,
         },
       ]}
       style={`--sidebar-drag-y: ${dragOffset(rowProps.agent.id).y}px;`}
-      data-chat-id={rowProps.waiting || rowProps.userHidden ? undefined : rowProps.agent.id}
+      data-chat-id={rowProps.waiting || rowProps.userHidden || archivedPeek() ? undefined : rowProps.agent.id}
       draggable={draggable() ? "true" : "false"}
       onPointerDown={(event: PointerEvent) => {
         dragFromThreads = event.target instanceof Element && event.target.closest(".sidebar-threads") !== null;

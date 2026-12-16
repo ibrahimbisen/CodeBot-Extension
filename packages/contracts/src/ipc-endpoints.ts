@@ -3,6 +3,7 @@ import type { AppAppearancePreference, SetAppAppearancePreferenceInput } from ".
 import type { AppInterfaceSizePreference, SetAppInterfaceSizePreferenceInput } from "./app-interface-size";
 import type { AppLanguagePreference, SetAppLanguagePreferenceInput } from "./app-language";
 import type { AppLogoColorPreference, SetAppLogoColorPreferenceInput } from "./app-logo-color";
+import type { ServerClaim } from "./hosted-servers";
 import type {
   AcpRegistryEntry,
   AcpRegistryInstallation,
@@ -151,7 +152,11 @@ import type {
   UpdateAgentInput,
 } from "./ipc-agents";
 import type {
+  AccountPasswordSignInInput,
+  AccountPasswordSignInResult,
+  AccountServiceCheck,
   AccountServiceSettings,
+  AccountSignInInput,
   AppInfo,
   AppSetupState,
   BackgroundProcess,
@@ -164,6 +169,8 @@ import type {
   ComputerUseState,
   ExportResult,
   ExternalDestination,
+  FolderAccessCheck,
+  FolderAccessCheckInput,
   HostDefaultProvider,
   HostUpdateSettingsChange,
   HostUpdateStatus,
@@ -365,6 +372,7 @@ import type {
   ProjectScripts,
   ProjectScriptsFolder,
   SaveProjectScriptsInput,
+  SetDevServerPathInput,
   StartDevServerInput,
 } from "./ipc-dev-servers";
 import type {
@@ -471,6 +479,8 @@ import type {
   LivePageSharesInput,
 } from "./ipc-live-page-shares";
 import type {
+  LivePageFoldersFile,
+  LivePageFoldersSave,
   LivePageOpenInput,
   LivePagePlacement,
   LivePagePreview,
@@ -746,6 +756,7 @@ import type {
   SetServerHiddenInput,
   SetServerMutedInput,
   SetServerNotificationLevelInput,
+  SetServerUsageHandoffInput,
   SetTeamTypingInput,
   TeamInviteSummary,
   TeamMemberSummary,
@@ -967,6 +978,7 @@ export const IPC_ENDPOINTS = {
     openUpdateSettings: event<undefined>()("app:open-update-settings"),
     openExternal: request<ExternalDestination, void>()("app:open-external"),
     getSentMessageStats: request<undefined, SentMessageStats>()("app:get-sent-message-stats"),
+    checkFolderAccess: request<FolderAccessCheckInput, FolderAccessCheck>()("app:check-folder-access"),
     openUrl: request<string, void>()("app:open-url"),
     openHtmlInBrowser: request<string, void>()("app:open-html-in-browser"),
     getExternalLinkPreference: request<undefined, ExternalLinkPreference>()("app:get-external-link-preference"),
@@ -1522,6 +1534,8 @@ export const IPC_ENDPOINTS = {
     close: request<undefined, void>()("live-pages:close"),
     reload: request<undefined, void>()("live-pages:reload"),
     place: request<LivePagePlacement, void>()("live-pages:place"),
+    folders: request<undefined, LivePageFoldersFile>()("live-pages:folders"),
+    saveFolders: request<LivePageFoldersSave, LivePageFoldersFile>()("live-pages:save-folders"),
     changed: event<LivePageState>()("live-pages:changed"),
   },
   livePageShares: {
@@ -1642,10 +1656,12 @@ export const IPC_ENDPOINTS = {
   auth: {
     getState: request<undefined, CentralAuthState>()("auth:get-state"),
     retry: request<undefined, CentralAuthState>()("auth:retry"),
-    signIn: request<undefined, CentralAuthState>()("auth:sign-in"),
+    signIn: request<AccountSignInInput | undefined, CentralAuthState>()("auth:sign-in"),
     cancelSignIn: request<undefined, CentralAuthState>()("auth:cancel-sign-in"),
+    passwordSignIn: request<AccountPasswordSignInInput, AccountPasswordSignInResult>()("auth:password-sign-in"),
     getServiceSettings: request<undefined, AccountServiceSettings>()("auth:get-service-settings"),
     setServiceUrl: request<string | null, AccountServiceSettings>()("auth:set-service-url"),
+    checkServiceUrl: request<string, AccountServiceCheck>()("auth:check-service-url"),
     updateName: request<string, CentralAuthState>()("auth:update-name"),
     updateAvatar: request<AvatarImageInput | null, CentralAuthState>()("auth:update-avatar"),
     updateChatColor: request<AvatarColor | null, CentralAuthState>()("auth:update-chat-color"),
@@ -1671,6 +1687,8 @@ export const IPC_ENDPOINTS = {
     listOwnerTransfers: request<undefined, OwnerTransfer[]>()("auth:list-owner-transfers"),
     acceptOwnerTransfer: request<string, AcceptedOwnerTransfer>()("auth:accept-owner-transfer"),
     declineOwnerTransfer: request<string, void>()("auth:decline-owner-transfer"),
+    createServerClaim: request<undefined, ServerClaim>()("auth:create-server-claim"),
+    refreshServers: request<undefined, void>()("auth:refresh-servers"),
     event: event<CentralAuthState>()("auth:event"),
     ownerTransfersChanged: event<undefined>()("auth:owner-transfers-changed"),
   },
@@ -2057,6 +2075,7 @@ export const IPC_ENDPOINTS = {
     reorder: request<ReorderServersInput, ServerSummary[]>()("servers:reorder"),
     setMuted: request<SetServerMutedInput, ServerSummary[]>()("servers:set-muted"),
     setHidden: request<SetServerHiddenInput, ServerSummary[]>()("servers:set-hidden"),
+    setUsageHandoff: request<SetServerUsageHandoffInput, ServerSummary[]>()("servers:set-usage-handoff"),
     setNotificationLevel: request<SetServerNotificationLevelInput, ServerSummary[]>()("servers:set-notification-level"),
     join: request<JoinServerInput, ServerSummary>()("servers:join"),
     previewInvite: request<JoinServerInput, InvitePreview>()("servers:preview-invite"),
@@ -2367,6 +2386,7 @@ export const IPC_ENDPOINTS = {
     remove: request<DevServerRef, void>()("dev-servers:remove"),
     logs: request<DevServerLogsInput, DevServerLogs>()("dev-servers:logs"),
     stopFolder: request<DevServerFolder, void>()("dev-servers:stop-folder"),
+    setPath: request<SetDevServerPathInput, DevServer>()("dev-servers:set-path"),
     changed: event<DevServersChanged>()("dev-servers:changed"),
     output: event<DevServerOutput>()("dev-servers:output"),
   },

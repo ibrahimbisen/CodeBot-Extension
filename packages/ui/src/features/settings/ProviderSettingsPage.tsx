@@ -10,11 +10,14 @@ import {
   type AgentProviderId,
   type AgentProviderStatus,
   agentProviderName,
+  CLAUDE_COMPACT_WINDOW_MAX_TOKENS,
+  CLAUDE_COMPACT_WINDOW_MIN_TOKENS,
   type ClaudeCompactWindowSetting,
   type CustomProviderSummary,
   claudeCompactWindowSizes,
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
   DEFAULT_PROVIDER_ACCOUNT_ID,
+  isClaudeCompactWindowTokens,
   isProviderEnvironmentProvider,
   isProviderInstanceProvider,
   MAX_PROVIDER_ACCOUNTS,
@@ -26,6 +29,7 @@ import {
   type ProviderRuntimeDownload,
   type ProviderUsageResetOutcome,
   type ProviderUsageResets,
+  parseContextLimitTokens,
 } from "@codebot/contracts/ipc";
 import type { AppFormat, AppMessages, AppTextKey, AppTranslate } from "@codebot/i18n";
 import {
@@ -193,14 +197,26 @@ export interface ProviderSettingsPageProps extends ProviderRowHost {
   instances?: ((provider: AgentProviderId) => ProviderInstanceControl | undefined) | undefined;
   modelVisibility?: ((provider: AgentProviderId) => ProviderModelVisibilityControl) | undefined;
   openCodeServer?: OpenCodeServerControl | undefined;
+  openRequest?: ProviderSettingsOpenRequest | undefined;
   footer?: JSX.Element;
+}
+
+export interface ProviderSettingsOpenRequest {
+  provider: AgentProviderId;
+  request: number;
 }
 
 type PageId = AgentProviderId | "custom";
 
 export function ProviderSettingsPage(props: ProviderSettingsPageProps) {
   const { t } = useText();
-  const [open, setOpen] = createSignal<PageId | null>(null);
+  const [open, setOpen] = createSignal<PageId | null>(props.openRequest?.provider ?? null);
+  createEffect(
+    () => props.openRequest,
+    (target) => {
+      if (target) setOpen(target.provider);
+    },
+  );
   const openOption = () => {
     const id = open();
     return id && id !== "custom" ? props.options.find((option) => option.id === id) : undefined;
@@ -1129,6 +1145,9 @@ function AccountRow(
           />
         </Show>
         <Show when={detail()}>{(text) => <ItemDescription>{text()}</ItemDescription>}</Show>
+        <Show when={usage()?.windows.length ? usage() : undefined}>
+          {(reading) => <AccountUsageBars reading={reading()} name={name()} />}
+        </Show>
         <Show when={ownSigningIn()}>
           <ItemDescription>{t("provider.connecting.browserHint")}</ItemDescription>
         </Show>
@@ -1289,6 +1308,23 @@ function AccountRow(
 }
 
 const RESET_CLOCK_MS = 30_000;
+
+function AccountUsageBars(props: { reading: AccountUsageProviderRow; name: string }) {
+  const { t } = useText();
+  const [now, setNow] = createSignal(Date.now());
+  const clock = window.setInterval(() => setNow(Date.now()), RESET_CLOCK_MS);
+  onCleanup(() => window.clearInterval(clock));
+  return (
+    <ul
+      class="account-usage-providers provider-settings-account-usage"
+      aria-label={t("provider.settings.usageOf", { name: props.name })}
+    >
+      <li class="account-usage-provider">
+        <AccountUsageWindowList windows={props.reading.windows} now={now()} />
+      </li>
+    </ul>
+  );
+}
 
 function UsageBadge(props: { reading: AccountUsageProviderRow; name: string }) {
   const low = () =>
@@ -1908,7 +1944,7 @@ function CacheExpiryCompactionRow(props: { compaction: ProviderCacheExpiryCompac
   );
 }
 
-type CompactWindowChoice = "default" | `${number}`;
+type CompactWindowChoice = "default" | "custom" | `${number}`;
 
 function compactWindowChoice(tokens: number | null): CompactWindowChoice {
   return tokens === null ? "default" : `${tokens}`;
@@ -1920,16 +1956,45 @@ function CompactWindowSection(props: {
   menuMount: HTMLElement | undefined;
 }) {
   const { t, format } = useText();
-  const choices = (): CompactWindowChoice[] =>
-    claudeCompactWindowSizes(props.compaction.value?.tokens ?? null).map(compactWindowChoice);
-  const label = (choice: CompactWindowChoice) =>
-    choice === "default"
-      ? t("provider.settings.compactWindowDefault")
-      : t("provider.settings.compactWindowTokens", { size: format.compact(Number(choice)) });
+  const [customOpen, setCustomOpen] = createSignal(false);
+  const [customText, setCustomText] = createSignal("");
+  const [customError, setCustomError] = createSignal<string | null>(null);
+  const saved = () => props.compaction.value?.tokens ?? null;
+  const choices = (): CompactWindowChoice[] => [
+    ...claudeCompactWindowSizes(saved()).map(compactWindowChoice),
+    "custom",
+  ];
+  const label = (choice: CompactWindowChoice) => {
+    if (choice === "default") return t("provider.settings.compactWindowDefault");
+    if (choice === "custom") return t("provider.settings.compactWindowCustom");
+    return t("provider.settings.compactWindowTokens", { size: format.compact(Number(choice)) });
+  };
+  const busy = () => Boolean(props.disabled || props.compaction.pending);
+  const openCustom = () => {
+    const tokens = saved();
+    setCustomText(tokens === null ? "" : String(tokens));
+    setCustomError(null);
+    setCustomOpen(true);
+  };
+  const saveCustom = () => {
+    const tokens = parseContextLimitTokens(customText());
+    if (tokens === null || !isClaudeCompactWindowTokens(tokens)) {
+      setCustomError(
+        t("provider.settings.compactWindowInvalid", {
+          min: format.compact(CLAUDE_COMPACT_WINDOW_MIN_TOKENS),
+          max: format.compact(CLAUDE_COMPACT_WINDOW_MAX_TOKENS),
+        }),
+      );
+      return;
+    }
+    setCustomError(null);
+    setCustomOpen(false);
+    if (tokens !== saved()) props.compaction.onChange(tokens);
+  };
   return (
     <SettingsSection title={t("provider.settings.context")}>
       <ItemGroup class="settings-modal-card">
-        <Item class="settings-modal-row">
+        <Item class="settings-modal-row" id="provider-settings-context-limit">
           <ItemContent>
             <ItemTitle id="provider-settings-compact-window-label">{t("provider.settings.compactWindow")}</ItemTitle>
             <Show
@@ -1948,11 +2013,17 @@ function CompactWindowSection(props: {
               <ItemActions>
                 <Select<CompactWindowChoice>
                   options={choices()}
-                  value={compactWindowChoice(value().tokens)}
-                  disabled={Boolean(props.disabled || props.compaction.pending)}
+                  value={customOpen() ? "custom" : compactWindowChoice(value().tokens)}
+                  disabled={busy()}
                   placement="bottom-end"
                   onChange={(choice) => {
-                    if (!choice || choice === compactWindowChoice(props.compaction.value?.tokens ?? null)) return;
+                    if (!choice) return;
+                    if (choice === "custom") {
+                      openCustom();
+                      return;
+                    }
+                    setCustomOpen(false);
+                    if (choice === compactWindowChoice(saved())) return;
                     props.compaction.onChange(choice === "default" ? null : Number(choice));
                   }}
                   itemComponent={(item) => <SelectItem item={item.item}>{label(item.item.rawValue)}</SelectItem>}
@@ -1971,6 +2042,59 @@ function CompactWindowSection(props: {
             )}
           </Show>
         </Item>
+        <Show when={customOpen()}>
+          <Item class="settings-modal-row">
+            <ItemContent>
+              <ItemTitle id="provider-settings-compact-window-custom-label">
+                {t("provider.settings.compactWindowCustomTitle")}
+              </ItemTitle>
+              <Show
+                when={customError()}
+                fallback={
+                  <ItemDescription>
+                    {t("provider.settings.compactWindowCustomDescription", {
+                      min: format.compact(CLAUDE_COMPACT_WINDOW_MIN_TOKENS),
+                      max: format.compact(CLAUDE_COMPACT_WINDOW_MAX_TOKENS),
+                    })}
+                  </ItemDescription>
+                }
+              >
+                {(message) => (
+                  <ItemDescription class="provider-settings-error" role="alert">
+                    {message()}
+                  </ItemDescription>
+                )}
+              </Show>
+            </ItemContent>
+            <ItemActions>
+              <form
+                class="provider-settings-context-limit-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  saveCustom();
+                }}
+              >
+                <Input
+                  size="sm"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  aria-labelledby="provider-settings-compact-window-custom-label"
+                  invalid={customError() !== null}
+                  placeholder={t("provider.settings.compactWindowCustomPlaceholder")}
+                  value={customText()}
+                  disabled={busy()}
+                  onValueChange={(text: string) => {
+                    setCustomText(text);
+                    setCustomError(null);
+                  }}
+                />
+                <Button size="sm" type="submit" disabled={busy() || customText().trim() === ""}>
+                  {t("provider.settings.compactWindowCustomSave")}
+                </Button>
+              </form>
+            </ItemActions>
+          </Item>
+        </Show>
       </ItemGroup>
     </SettingsSection>
   );

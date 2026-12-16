@@ -217,10 +217,10 @@ export function SidebarSectionHeader(headerProps: { sectionId: string; name: str
               <span class="sr-only">{t("sidebar.folder.working", { count: working() })}</span>
             </Show>
           </ContextMenu.Trigger>
-          <Show when={(layoutMutable() && !locked()) || extraItems().length > 0 || anyArchivedHere()}>
+          <Show when={layoutMutable() || extraItems().length > 0 || anyArchivedHere()}>
             <ContextMenu.Portal>
               <ContextMenu.Content class="agent-context-menu" aria-label={t("sidebar.section.actions")}>
-                <For each={extraItems()}>
+                <For each={extraItems().filter((item) => !item.danger)}>
                   {(item) => (
                     <ContextMenu.Item onSelectAfterClose={item.onSelect}>
                       <item.icon class="agent-context-icon size-4" aria-hidden="true" />
@@ -232,7 +232,7 @@ export function SidebarSectionHeader(headerProps: { sectionId: string; name: str
                   title={t("sidebar.archived.title")}
                   chats={archivedHere()}
                   unarchiveLabel={t("sidebar.agentMenu.unarchive")}
-                  onOpen={props.onSelectAgent}
+                  onOpen={props.onOpenArchivedAgent ?? props.onSelectAgent}
                   onUnarchive={props.onUnarchiveAgent}
                 />
                 <SidebarArchivedSubmenu
@@ -242,8 +242,8 @@ export function SidebarSectionHeader(headerProps: { sectionId: string; name: str
                   onOpen={props.onSelectChannel}
                   onUnarchive={props.onUnarchiveChannel}
                 />
-                <Show when={layoutMutable() && !locked()}>
-                  <Show when={extraItems().length > 0 || anyArchivedHere()}>
+                <Show when={layoutMutable()}>
+                  <Show when={extraItems().some((item) => !item.danger) || anyArchivedHere()}>
                     <ContextMenu.Separator />
                   </Show>
                   <Show when={custom()}>
@@ -251,6 +251,8 @@ export function SidebarSectionHeader(headerProps: { sectionId: string; name: str
                       <Pencil class="agent-context-icon size-4" aria-hidden="true" />
                       <span>{t("common.rename")}</span>
                     </ContextMenu.Item>
+                  </Show>
+                  <Show when={custom() && !locked()}>
                     <Show when={foldersSupported()}>
                       <ContextMenu.Item disabled={!canHoldFolder()} onSelectAfterClose={createInside}>
                         <FolderPlus class="agent-context-icon size-4" aria-hidden="true" />
@@ -315,7 +317,7 @@ export function SidebarSectionHeader(headerProps: { sectionId: string; name: str
                     <ArrowDown class="agent-context-icon size-4" aria-hidden="true" />
                     <span>{t("sidebar.section.moveDown")}</span>
                   </ContextMenu.Item>
-                  <Show when={custom()}>
+                  <Show when={custom() && !locked()}>
                     <ContextMenu.Separator />
                     <ContextMenu.Item
                       class="ui-action-menu-danger agent-context-danger"
@@ -325,6 +327,20 @@ export function SidebarSectionHeader(headerProps: { sectionId: string; name: str
                       <span>{t("common.delete")}</span>
                     </ContextMenu.Item>
                   </Show>
+                </Show>
+                <Show when={extraItems().some((item) => item.danger)}>
+                  <ContextMenu.Separator />
+                  <For each={extraItems().filter((item) => item.danger)}>
+                    {(item) => (
+                      <ContextMenu.Item
+                        class="ui-action-menu-danger agent-context-danger"
+                        onSelectAfterClose={item.onSelect}
+                      >
+                        <item.icon class="agent-context-icon agent-context-danger-icon size-4" aria-hidden="true" />
+                        <span>{item.label}</span>
+                      </ContextMenu.Item>
+                    )}
+                  </For>
                 </Show>
               </ContextMenu.Content>
             </ContextMenu.Portal>

@@ -15,9 +15,10 @@ import {
 import type { AgentProfile } from "../../data";
 import { documentFocused } from "../../document-focus";
 import { documentStillFaces } from "../../document-rendering";
+import { frameBudgetExceeded, watchFrameBudget } from "../../frame-budget";
 import { observeOnScreen } from "../../on-screen";
 
-const AVATAR_FPS = 80;
+const AVATAR_FPS = 60;
 const BACKGROUND_AVATAR_FPS = 30;
 
 interface PlushMood {
@@ -246,15 +247,21 @@ function GeneratedAvatar(props: {
     return amount ? { ...props.style, "--agent-avatar-breathe": amount } : props.style;
   };
   const animated = () =>
-    (props.followPointer && documentFocused() && onScreen()) ||
-    (plushMood().busy && ambientMotion()) ||
-    (!STATIC_MOTIONS.has(props.motion) && documentFocused()) ||
-    interacting();
+    interacting() ||
+    (!frameBudgetExceeded() &&
+      ((props.followPointer && documentFocused() && onScreen()) ||
+        (plushMood().busy && ambientMotion() && onScreen()) ||
+        (!STATIC_MOTIONS.has(props.motion) && documentFocused() && onScreen())));
   const frameRate = () =>
     interacting() || props.followPointer || !STATIC_MOTIONS.has(props.motion) ? AVATAR_FPS : BACKGROUND_AVATAR_FPS;
 
   createEffect(
-    () => cyclesFaces() && !reducedMotion() && ambientMotion() && onScreen(),
+    () => animated() && !reducedMotion(),
+    (moving) => (moving ? watchFrameBudget() : undefined),
+  );
+
+  createEffect(
+    () => cyclesFaces() && !reducedMotion() && ambientMotion() && onScreen() && !frameBudgetExceeded(),
     (cycling) => {
       if (!cycling) return;
       let timer = 0;

@@ -84,7 +84,8 @@ const ITEM = {
 
 const ADD_GROUPS = [
   { label: "workflow.canvas.add.inputs", items: [ITEM.trigger, ITEM.prompt, ITEM.asset] },
-  { label: "workflow.canvas.add.steps", items: [ITEM.llm, ITEM.agent, ITEM.image, ITEM.video] },
+  // Image and video steps are not offered: this version of CodeBot cannot run them yet (`generate_workflow_media`).
+  { label: "workflow.canvas.add.steps", items: [ITEM.llm, ITEM.agent] },
   { label: "workflow.canvas.add.flow", items: [ITEM.condition, ITEM.approval, ITEM.output] },
 ] as const satisfies readonly { label: AppTextKey; items: readonly AddItem[] }[];
 

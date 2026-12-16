@@ -38,6 +38,15 @@ export function serverStatusLabels(
   ];
 }
 
+/** Where the server runs and, for another computer, whether it is reachable: "This computer", "Another computer · offline". */
+export function serverPlaceLabel(
+  server: Pick<ServerSummary, "kind" | "state" | "thisComputer">,
+  t: AppTranslate,
+): string {
+  if (server.kind === "local" || server.thisComputer) return t("server.place.thisComputer");
+  return t("server.place.otherComputer", { state: t(SERVER_STATE_LABELS[server.state]) });
+}
+
 export function addServerLabel(props: {
   addCreatesServer?: boolean | undefined;
   onCreateLocal?: (() => void) | undefined;
@@ -643,7 +652,7 @@ function ServerRailButton(
       <Tooltip.Portal>
         <Tooltip.Content class="server-rail-tooltip">
           {props.server.name}
-          {props.server.thisComputer ? ` · ${t("server.rail.thisComputer")}` : ""}
+          {` · ${serverPlaceLabel(props.server, t)}`}
           {props.server.notificationsMuted ? ` · ${muteDescription()}` : ""}
         </Tooltip.Content>
       </Tooltip.Portal>

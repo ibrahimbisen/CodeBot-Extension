@@ -96,6 +96,7 @@ export const messages = defineMessages("sidebar", {
   "sidebar.agentMenu.unarchive": "Unarchive",
   "sidebar.archived.title": "Archived agents",
   "sidebar.archived.open": "Open chat",
+  "sidebar.archived.badge": "Archived",
   "sidebar.archived.channels": "Archived channels",
   "sidebar.agentMenu.restore": "Restore",
   "sidebar.agentMenu.restoreTo": "Restore to {section}",

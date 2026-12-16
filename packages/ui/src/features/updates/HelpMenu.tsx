@@ -1,7 +1,6 @@
 import { BookOpen, Bug, CircleQuestionMark, DropdownMenu, Gift, Megaphone, MotionTooltip } from "@codebot/ui";
 import { createSignal, For, Show } from "solid-js";
 import { useText } from "../../text";
-import { DiscordMark } from "../settings/brand-marks";
 
 export interface HelpMenuNews {
   headline: string;
@@ -15,7 +14,6 @@ export interface HelpMenuProps {
   onOpenWhatsNew: () => void;
   onOpenChangelog: () => void;
   onOpenGuides: () => void;
-  onOpenDiscord: () => void;
   onReportProblem: () => void;
   onSendFeedback: () => void;
 }
@@ -70,10 +68,6 @@ export function HelpMenu(props: HelpMenuProps) {
             <DropdownMenu.Item onSelect={() => props.onOpenGuides()}>
               <BookOpen class="agent-context-icon size-4" aria-hidden="true" />
               <span>{t("app.help.guides")}</span>
-            </DropdownMenu.Item>
-            <DropdownMenu.Item onSelect={() => props.onOpenDiscord()}>
-              <DiscordMark class="agent-context-icon size-4" />
-              <span>{t("app.help.discord")}</span>
             </DropdownMenu.Item>
             <DropdownMenu.Item onSelect={() => props.onReportProblem()}>
               <Bug class="agent-context-icon size-4" aria-hidden="true" />

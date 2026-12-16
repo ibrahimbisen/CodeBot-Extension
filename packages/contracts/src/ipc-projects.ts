@@ -50,7 +50,21 @@ export const PROJECT_LIMITS = {
 } as const;
 
 export const DEFAULT_REPLY_RULE =
-  "I read your replies extremely quickly, between other work, and I am not an expert in most topics, but I usually know some surface information. Long or technical replies cost me time and I end up asking you to say it again simpler. So write what I need to know or do next, in a mix of everyday words and simplified technical English (ASD-STE100), and leave the rest for my next question. When replying, please be absolutely as short as possible, absolutely as concise as possible, absolutely as direct and to the point as possible, and as simple as possible, so that I can just skim over it and be done with it. Give more when I ask for it, or when leaving it out would cause a mistake.";
+  "Reply in 1–2 short lines. Use simple, everyday words. Answer first. No intro, no recap. Write more only when I ask you to explain.";
+
+/** Earlier default reply rules. A saved rule with one of these texts, or an empty one, follows the current default. */
+export const PREVIOUS_DEFAULT_REPLY_RULES: readonly string[] = [
+  "I read your replies extremely quickly, between other work, and I am not an expert in most topics, but I usually know some surface information. Long or technical replies cost me time and I end up asking you to say it again simpler. So write what I need to know or do next, in a mix of everyday words and simplified technical English (ASD-STE100), and leave the rest for my next question. When replying, please be absolutely as short as possible, absolutely as concise as possible, absolutely as direct and to the point as possible, and as simple as possible, so that I can just skim over it and be done with it. Give more when I ask for it, or when leaving it out would cause a mistake.",
+  "I read your replies quickly, between other work, and I am not an expert in most topics. Long or technical replies cost me time and I end up asking you to say it again simpler. So write what I need to know or do next, in everyday words, and leave the rest for my next question. Give more when I ask for it, or when leaving it out would cause a mistake.",
+  "Reply short and plain. Answer only what the user asked. No filler. Use Simplified Technical English.",
+];
+
+/** The saved global reply rule: `null` (the default) for no text, an empty text, or a current or earlier default. */
+export function storedReplyRule(rule: string | null): string | null {
+  if (rule === null) return null;
+  const text = rule.trim();
+  return text === "" || text === DEFAULT_REPLY_RULE || PREVIOUS_DEFAULT_REPLY_RULES.includes(text) ? null : rule;
+}
 
 export interface ProjectRuntime {
   provider: AgentProviderId;

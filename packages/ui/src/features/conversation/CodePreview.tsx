@@ -3,7 +3,6 @@ import { Button, Dialog, ExternalLink, Maximize2, SlidingTabs } from "@codebot/u
 import { prefersReducedMotion } from "@codebot/ui/utils";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, Match, onSettled, Show, Switch } from "solid-js";
-import { ScrollEdges } from "../../components/ScrollEdges";
 import { documentColorScheme, documentThemeStamp } from "../../document-color-scheme";
 import { useText } from "../../text";
 import { CodeBlock } from "./CodeBlock";
@@ -100,23 +99,9 @@ export function CodePreview(props: {
     <div class="message-preview-resize" ref={(element) => (resize = element)}>
       <SlidingTabs.ContentSlot class="message-preview-views" ref={(element) => (views = element)}>
         <SlidingTabs.Content value="preview" class="message-preview-view">
-          <Show
-            when={props.kind === "mermaid"}
-            fallback={
-              <div class="message-preview-body" data-preview-kind={props.kind}>
-                {content(false)}
-              </div>
-            }
-          >
-            <ScrollEdges
-              axis="y"
-              label={title()}
-              class="message-preview-diagram-scroll"
-              viewClass="message-preview-body message-preview-diagram-view"
-            >
-              {content(false)}
-            </ScrollEdges>
-          </Show>
+          <div class="message-preview-body" data-preview-kind={props.kind}>
+            {content(false)}
+          </div>
         </SlidingTabs.Content>
         <SlidingTabs.Content value="code" class="message-preview-view">
           {code}

@@ -2471,6 +2471,11 @@ html.ui-textarea-resizing {
   --codebot-ambient-play-state: paused;
 }
 
+/* The frames used too much of the main thread (`frame-budget.ts`): stop the ambient motion so clicks do not wait. */
+:root[data-codebot-frame-budget-exceeded] {
+  --codebot-ambient-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --codebot-ambient-play-state: paused;

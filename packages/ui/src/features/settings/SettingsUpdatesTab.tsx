@@ -1,4 +1,3 @@
-import type { AppTextKey } from "@codebot/i18n";
 import {
   Alert,
   AlertActions,
@@ -16,11 +15,6 @@ import {
   ItemGroup,
   ItemTitle,
   RotateCcw,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   SettingsSection,
   SwitchField,
 } from "@codebot/ui";
@@ -30,13 +24,6 @@ import { useText } from "../../text";
 import { restartReasonKey } from "../updates/restart-reasons";
 import type { GeneralSettingsValue } from "./app-settings";
 import type { SettingsUpdatesStore } from "./stores/updates-store";
-
-type UpdateTrack = "Stable";
-const updateTrackOptions: UpdateTrack[] = ["Stable"];
-const UPDATE_TRACK_LABELS = { Stable: "settings.updates.track.stable" } as const satisfies Record<
-  UpdateTrack,
-  AppTextKey
->;
 
 interface SettingsUpdatesTabProps {
   store: SettingsUpdatesStore;
@@ -157,32 +144,6 @@ export function SettingsUpdatesTab(props: SettingsUpdatesTabProps) {
         </Button>
       </Show>
       <ItemGroup class="settings-modal-card">
-        <Item
-          data-settings-row="settings.updates.track.title"
-          class="settings-modal-row settings-modal-update-track-row"
-        >
-          <ItemContent>
-            <ItemTitle>{t("settings.updates.track.title")}</ItemTitle>
-            <ItemDescription>{t("settings.updates.track.description")}</ItemDescription>
-          </ItemContent>
-          <ItemActions>
-            <Select<UpdateTrack>
-              class="settings-modal-select"
-              options={updateTrackOptions}
-              value="Stable"
-              onChange={() => undefined}
-              placement="bottom-end"
-              itemComponent={(selectProps) => (
-                <SelectItem item={selectProps.item}>{t(UPDATE_TRACK_LABELS[selectProps.item.rawValue])}</SelectItem>
-              )}
-            >
-              <SelectTrigger size="sm" aria-label={t("settings.updates.track.title")}>
-                <SelectValue<UpdateTrack>>{(state) => t(UPDATE_TRACK_LABELS[state.selectedOption()])}</SelectValue>
-              </SelectTrigger>
-              <SelectContent mount={props.selectMount} />
-            </Select>
-          </ItemActions>
-        </Item>
         <Item class="settings-modal-row settings-modal-update-row">
           <ItemContent>
             <ItemTitle>{t("settings.updates.version", { version: props.store.installedVersion() })}</ItemTitle>

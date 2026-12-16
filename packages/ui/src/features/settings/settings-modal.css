@@ -684,6 +684,24 @@
   color: var(--codebot-danger);
 }
 
+.account-service-address::placeholder {
+  color: var(--codebot-text-muted);
+}
+
+.account-service-server {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--codebot-space-2);
+}
+
+.account-service-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--codebot-space-2);
+}
+
 .settings-identity-name-row.ui-item,
 .settings-identity-image-row.ui-item {
   min-height: 72px;
@@ -1039,6 +1057,10 @@
   gap: var(--codebot-space-2);
 }
 
+.reply-rule-field[hidden] {
+  display: none;
+}
+
 .reply-rule-input {
   width: 100%;
   min-height: 72px;
@@ -1062,4 +1084,66 @@
 .reply-rule-actions {
   display: flex;
   gap: var(--codebot-space-2);
+}
+
+.reply-rule-disclosure {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: var(--codebot-space-2);
+}
+
+.ui-button.reply-rule-toggle {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--codebot-space-2);
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--codebot-radius-sm);
+  font-weight: var(--codebot-weight-regular);
+  text-align: start;
+  text-decoration: none;
+  white-space: normal;
+}
+
+.ui-button.reply-rule-toggle:hover:not(:disabled):not([data-disabled]) {
+  text-decoration: none;
+}
+
+.reply-rule-toggle-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: var(--codebot-space-0-5);
+}
+
+.reply-rule-preview {
+  overflow: hidden;
+  color: var(--codebot-text-muted);
+  font-size: var(--codebot-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reply-rule-chevron {
+  flex: none;
+  width: var(--codebot-icon-sm);
+  height: var(--codebot-icon-sm);
+  margin: 0 var(--codebot-space-1-5);
+  color: var(--codebot-text-muted);
+  transition: transform var(--codebot-duration-fast) var(--codebot-ease-out);
+}
+
+.reply-rule-disclosure[data-expanded] .reply-rule-chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reply-rule-chevron {
+    transition: none;
+  }
 }

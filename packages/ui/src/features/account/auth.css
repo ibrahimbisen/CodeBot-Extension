@@ -1286,3 +1286,71 @@
 .account-login-code-action-change > svg[class~="lucide-arrow-left"]:dir(rtl) {
   transform: scaleX(-1);
 }
+
+.account-password-sign-in {
+  width: min(100%, 360px);
+  margin: 0 auto;
+  padding: var(--codebot-space-4) 0 var(--codebot-space-2);
+}
+
+.account-password-title {
+  margin: 0;
+  color: var(--codebot-text-primary);
+  font-size: var(--codebot-text-2xl);
+  font-weight: 580;
+  letter-spacing: -0.03em;
+  line-height: 28px;
+}
+
+.account-password-sign-in .account-login-form {
+  margin-top: 20px;
+}
+
+.account-password-field {
+  display: grid;
+  gap: 6px;
+}
+
+.account-password-field-error {
+  margin: 0;
+  color: var(--codebot-danger);
+  font-size: var(--codebot-text-sm);
+  line-height: 16px;
+  text-align: start;
+}
+
+.account-password-switch {
+  justify-self: center;
+}
+
+.account-password-success {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: var(--codebot-space-4) 0;
+}
+
+.account-password-success-mark {
+  display: inline-flex;
+  margin-bottom: 8px;
+  color: var(--codebot-success);
+  animation: account-password-pop var(--codebot-duration-normal) var(--codebot-ease-out) both;
+}
+
+@keyframes account-password-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-password-success-mark {
+    animation: none;
+  }
+}

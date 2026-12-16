@@ -1,5 +1,5 @@
 import type { AppTranslate } from "@codebot/i18n";
-import { Bell, Button, CircleCheck, FileText, Hash, Play, Send, Skeleton } from "@codebot/ui";
+import { Bell, Button, CircleCheck, Hash, Play, Send, Skeleton } from "@codebot/ui";
 import { Show, untrack } from "solid-js";
 import { useText } from "../../text";
 import { AnswerProblems } from "./workflow-answer-parts";
@@ -27,7 +27,6 @@ type OutputTarget = "channel" | "file" | "notify" | "github" | "discord" | "tele
 
 const TARGETS = (t: AppTranslate): readonly Choice<OutputTarget>[] => [
   { value: "channel", label: t("workflow.node.place.channel"), icon: () => <Hash aria-hidden="true" /> },
-  { value: "file", label: t("workflow.output.target.file"), icon: () => <FileText aria-hidden="true" /> },
   { value: "notify", label: t("workflow.output.target.notify"), icon: () => <Bell aria-hidden="true" /> },
   { value: "github", label: t("workflow.output.target.github"), icon: () => <GitHubIcon /> },
   { value: "discord", label: t("workflow.output.target.discord"), icon: () => <DiscordIcon /> },

@@ -30,6 +30,8 @@ export interface SidebarSectionMenuItem {
   label: string;
   icon: (props: { class?: string; "aria-hidden"?: "true" }) => JSX.Element;
   onSelect: () => void;
+  /** Shows the item in the danger color, after a separator. */
+  danger?: boolean | undefined;
 }
 
 export type SidebarChatOrder = "manual" | "recent" | "unread-group" | "unread-first";
@@ -105,6 +107,8 @@ export interface SidebarProps {
   archivedAgents?: AgentProfile[] | undefined;
   onArchiveAgent?: ((agentId: string) => void) | undefined;
   onUnarchiveAgent?: ((agentId: string) => void) | undefined;
+  archivedPeekAgentId?: string | undefined;
+  onOpenArchivedAgent?: ((agentId: string) => void) | undefined;
   rowSize?: AgentRowSize | undefined;
   onRowSizeChange?: ((size: AgentRowSize) => void) | undefined;
   onCreateProject?: (() => void) | undefined;

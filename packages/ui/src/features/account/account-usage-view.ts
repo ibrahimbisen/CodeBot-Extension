@@ -37,6 +37,7 @@ export interface AccountUsageProviderRow {
   provider: AgentProviderId;
   accountId: string | null;
   name: string;
+  accountName?: string | null;
   remainingPercent: number | null;
   tone: AccountUsageTone;
   windows: AccountUsageWindowRow[];
@@ -47,14 +48,47 @@ export interface AccountUsageProviderRow {
   signInRequired: boolean;
 }
 
+export interface ComputerUsageGroup {
+  id: string;
+  name: string;
+  rows: AccountUsageProviderRow[];
+  status: "loading" | "ready" | "failed";
+}
+
+export interface ComputersUsage {
+  thisComputer: string;
+  others: readonly ComputerUsageGroup[];
+}
+
+export function computersUsageFor(
+  computers: ComputersUsage | undefined,
+  providers: ReadonlySet<AgentProviderId>,
+): ComputersUsage | undefined {
+  if (!computers || computers.others.length === 0) return undefined;
+  const others = computers.others.flatMap((group) => {
+    const rows = group.rows.filter((row) => providers.has(row.provider));
+    return rows.length > 0 || group.status !== "ready" ? [{ ...group, rows }] : [];
+  });
+  return others.length > 0 ? { thisComputer: computers.thisComputer, others } : undefined;
+}
+
 export function accountUsageProviderRows(
   usage: AccountUsage | null,
   providers?: ReadonlyArray<{ id: string; state: string; accounts?: readonly ProviderAccountStatus[] | undefined }>,
   text: UsageText = currentText(),
 ): AccountUsageProviderRow[] {
+  const allAccountsOf = (provider: AgentProviderId) =>
+    providers?.find((candidate) => candidate.id === provider)?.accounts ?? [];
   const accountsOf = (provider: AgentProviderId) => {
-    const accounts = providers?.find((candidate) => candidate.id === provider)?.accounts ?? [];
+    const accounts = allAccountsOf(provider);
     return accounts.length > 1 ? accounts : [];
+  };
+  const named = (row: AccountUsageProviderRow): AccountUsageProviderRow => {
+    const accounts = allAccountsOf(row.provider);
+    const account = accounts.find((candidate) => candidate.id === (row.accountId ?? DEFAULT_PROVIDER_ACCOUNT_ID));
+    return account && (account.label || account.email)
+      ? { ...row, accountName: providerAccountName(text.t, accounts, account.id) }
+      : row;
   };
   const rows = new Map<string, AccountUsageProviderRow>();
   for (const limit of usage?.limits ?? []) {
@@ -81,11 +115,13 @@ export function accountUsageProviderRows(
   }
   const accountOrder = (row: AccountUsageProviderRow) =>
     accountsOf(row.provider).findIndex((account) => account.id === (row.accountId ?? DEFAULT_PROVIDER_ACCOUNT_ID));
-  return [...rows.values()].sort(
-    (left, right) =>
-      agentProviderDescriptor(left.provider).pickerOrder - agentProviderDescriptor(right.provider).pickerOrder ||
-      accountOrder(left) - accountOrder(right),
-  );
+  return [...rows.values()]
+    .map(named)
+    .sort(
+      (left, right) =>
+        agentProviderDescriptor(left.provider).pickerOrder - agentProviderDescriptor(right.provider).pickerOrder ||
+        accountOrder(left) - accountOrder(right),
+    );
 }
 
 function usageRowKey(provider: AgentProviderId, accountId: string | null): string {

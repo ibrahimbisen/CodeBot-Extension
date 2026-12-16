@@ -1,10 +1,13 @@
 .sidebar-threads-toggle {
+  --sidebar-threads-row-height: 62px;
+  --sidebar-threads-toggle-size: 22px;
+
   position: absolute;
-  top: 9px;
+  top: calc((var(--sidebar-threads-row-height) - var(--sidebar-threads-toggle-size)) / 2);
   inset-inline-end: 6px;
   display: inline-flex;
-  width: 22px;
-  height: 22px;
+  width: var(--sidebar-threads-toggle-size);
+  height: var(--sidebar-threads-toggle-size);
   align-items: center;
   justify-content: center;
   border: 0;
@@ -18,7 +21,17 @@
     background-color var(--codebot-duration-hover) ease;
 }
 
+.sidebar[data-row-size="medium"] .sidebar-threads-toggle {
+  --sidebar-threads-row-height: 44px;
+}
+
+.sidebar[data-row-size="small"] .sidebar-threads-toggle {
+  --sidebar-threads-row-height: 34px;
+}
+
 .sidebar-threads-toggle-icon {
+  display: block;
+  flex: 0 0 auto;
   width: 16px;
   height: 16px;
 }

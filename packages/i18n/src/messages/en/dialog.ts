@@ -9,6 +9,12 @@ export const messages = defineMessages("dialog", {
   "dialog.filter.images": "Images",
   "dialog.filter.supportedFiles": "Supported files",
   "dialog.filter.attachment": "Attachment",
+  "dialog.openLinkedFile.message": "Open “{name}”?",
+  "dialog.openLinkedFile.detail":
+    "An agent linked to {path}. It can run a program or install software. Open it only if you trust it.",
+  "dialog.openLinkedFile.open": "Open",
+  "dialog.openLinkedFile.reveal": "Show in Finder",
+  "dialog.openLinkedFile.cancel": "Cancel",
   "dialog.filter.zipArchive": "ZIP archive",
   "dialog.filter.jsonDocument": "JSON document",
   "dialog.chooseAgentExport": "Choose an agent export",

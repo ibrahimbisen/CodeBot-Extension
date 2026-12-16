@@ -23,6 +23,17 @@ export const messages = defineMessages("composer", {
   "composer.signIn.action": "Sign in",
   "composer.updateKey.action": "Update key",
   "composer.verifyAccount.action": "Verify account",
+  "composer.folderAccess.openSettings": "Open Privacy settings",
+  "composer.folderAccess.tryAgain": "Try again",
+  "composer.folderAccess.startupTitle": "macOS blocked a folder",
+  "composer.folderAccess.startupBody":
+    "CodeBot can't open {path}. macOS blocked it. Open Privacy settings and allow CodeBot (Full Disk Access or Files and Folders), then restart CodeBot.",
+  "composer.folderAccess.startupBodyCloud":
+    "CodeBot can't open {path}. macOS blocked it. Open Privacy settings and allow CodeBot (Full Disk Access or Files and Folders). macOS must also allow CodeBot to use this cloud folder.",
+  "composer.folderAccess.startupMore": {
+    one: "{count} other folder is also blocked.",
+    other: "{count} other folders are also blocked.",
+  },
   "composer.update.body": "Update {provider} to continue.",
   "composer.update.manual": "Update {provider} on the computer that runs it to continue.",
   "composer.update.pending": "Updating…",
@@ -158,6 +169,7 @@ export const messages = defineMessages("composer", {
   "composer.context.percent": "{percent} full",
   "composer.context.tokens": "{used} of {total} tokens",
   "composer.context.tokensEstimated": "Estimated: {used} of {total} tokens",
+  "composer.context.changeLimit": "Change limit",
   "composer.context.breakdown": "What fills the context",
   "composer.context.category.systemPrompt": "System prompt",
   "composer.context.category.memoryFiles": "Memory files",

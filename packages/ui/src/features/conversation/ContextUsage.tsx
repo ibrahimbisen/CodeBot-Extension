@@ -90,6 +90,7 @@ export function ContextUsageMeter(props: {
       }
     | undefined;
   compact?: (() => Promise<void>) | undefined;
+  changeLimit?: (() => void) | undefined;
 }) {
   const { t, format, errorMessage } = useText();
   const [open, setOpen] = createSignal(false);
@@ -162,10 +163,28 @@ export function ContextUsageMeter(props: {
             </header>
             <ContextUsageBar usage={props.usage} />
             <p class="context-meter-tokens">
-              {t(props.usage.estimated ? "composer.context.tokensEstimated" : "composer.context.tokens", {
-                used: format.compact(props.usage.usedTokens),
-                total: format.compact(props.usage.windowTokens),
-              })}
+              <span>
+                {t(props.usage.estimated ? "composer.context.tokensEstimated" : "composer.context.tokens", {
+                  used: format.compact(props.usage.usedTokens),
+                  total: format.compact(props.usage.windowTokens),
+                })}
+              </span>
+              <Show when={props.changeLimit}>
+                {(changeLimit) => (
+                  <Button
+                    variant="link"
+                    size="xs"
+                    type="button"
+                    class="context-meter-limit-link"
+                    onClick={() => {
+                      setOpen(false);
+                      changeLimit()();
+                    }}
+                  >
+                    {t("composer.context.changeLimit")}
+                  </Button>
+                )}
+              </Show>
             </p>
             <Show when={categoryRows(props.usage).length > 0}>
               <ul class="context-meter-categories" aria-label={t("composer.context.breakdown")}>

@@ -1,4 +1,4 @@
-import { Button, Dialog, Heading, IconButton, Link2, Monitor, Text, X } from "@codebot/ui";
+import { Button, Dialog, Heading, IconButton, Link2, Monitor, Server, Text, X } from "@codebot/ui";
 import { motionDuration, prefersReducedMotion } from "@codebot/ui/utils";
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, onCleanup, onSettled, Show } from "solid-js";
@@ -8,6 +8,7 @@ interface AddServerDialogProps {
   onClose: () => void;
   onJoinWithInvite?: (() => void) | undefined;
   onCreateLocal?: (() => void) | undefined;
+  onInstallServer?: (() => void) | undefined;
 }
 
 interface AddServerOption {
@@ -53,6 +54,7 @@ export function AddServerDialog(props: AddServerDialogProps) {
     const items: AddServerOption[] = [];
     const createLocal = props.onCreateLocal;
     const join = props.onJoinWithInvite;
+    const install = props.onInstallServer;
     if (createLocal)
       items.push({
         id: "local",
@@ -60,6 +62,14 @@ export function AddServerDialog(props: AddServerDialogProps) {
         title: t("server.local.createTitle"),
         description: t("server.local.createDescription"),
         onSelect: createLocal,
+      });
+    if (install)
+      items.push({
+        id: "install",
+        icon: () => <Server aria-hidden="true" />,
+        title: t("server.install.title"),
+        description: t("server.install.optionDescription"),
+        onSelect: install,
       });
     if (join)
       items.push({

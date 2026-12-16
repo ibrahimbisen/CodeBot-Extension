@@ -68,5 +68,7 @@ export const messages = defineMessages("claudeCode", {
   "claudeCode.planMode.label": "Plan mode",
   "claudeCode.planMode.on":
     "Plan mode is on. Claude plans first and asks you to approve the plan before it edits files.",
-  "claudeCode.planMode.off": "Turn on plan mode for the next messages in this chat",
+  "claudeCode.planMode.turnOff": "Turn off plan mode",
+  "claudeCode.planMode.turnedOn": "Plan mode is on for this chat.",
+  "claudeCode.planMode.turnedOff": "Plan mode is off for this chat.",
 });

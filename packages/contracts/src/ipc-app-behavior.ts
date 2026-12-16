@@ -1,6 +1,6 @@
 export const QUIT_GUARDS = ["working", "always", "never"] as const;
 export type QuitGuard = (typeof QUIT_GUARDS)[number];
-export const DEFAULT_QUIT_GUARD: QuitGuard = "working";
+export const DEFAULT_QUIT_GUARD: QuitGuard = "always";
 
 export interface AppBehaviorPreference {
   launchAtLogin: boolean | null;

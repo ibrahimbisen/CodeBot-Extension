@@ -14,7 +14,7 @@ export const messages = defineMessages("menu", {
   "menu.quitConfirmTitle": "Quit CodeBot?",
   "menu.quitConfirmBody": "Agents and routines stop until you open CodeBot again.",
   "menu.quitConfirm": "Quit",
-  "menu.quitHint": "Hold ⌘Q or press it twice to quit",
+  "menu.quitHint": "Hold ⌘Q or press it again to quit",
   "menu.closeWorkingTitle": { one: "{count} agent is still working", other: "{count} agents are still working" },
   "menu.closeWorkingBody":
     "If you quit CodeBot, the agents stop. Keep it running to let them finish. To show the window again, open CodeBot.",

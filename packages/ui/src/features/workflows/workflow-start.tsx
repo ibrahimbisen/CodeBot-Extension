@@ -128,29 +128,11 @@ const PRICE_WATCH: WorkflowTemplate = {
   }),
 };
 
-const SOCIAL_POST: WorkflowTemplate = {
-  id: "socialPost",
-  title: "workflow.template.socialPost.title",
-  brief: "workflow.template.socialPost.brief",
-  steps: [
-    { id: "idea", kind: "prompt", at: { x: 0, y: 160 } },
-    { id: "write", kind: "llm", at: { x: 440, y: 0 } },
-    { id: "picture", kind: "image", at: { x: 440, y: 380 } },
-  ],
-  edges: [link("idea", "write"), link("idea", "picture")],
-  fields: ({ t }) => ({
-    idea: { text: t("workflow.template.socialPost.idea") },
-    write: { prompt: t("workflow.template.socialPost.prompt") },
-    picture: { media: "image", prompt: t("workflow.template.socialPost.picture"), aspect: "1:1" },
-  }),
-};
-
 export const WORKFLOW_TEMPLATES: readonly WorkflowTemplate[] = [
   MORNING_BRIEF,
   ANSWER_ISSUES,
   WEEKLY_REPORT,
   PRICE_WATCH,
-  SOCIAL_POST,
 ];
 
 const fieldText = (fields: WfnFields | undefined, name: string) => {

@@ -24,6 +24,8 @@ export interface ConversationHeaderProps {
   remoteControl?: ConversationHeaderRemoteControl | undefined;
   pinnedMessages?: PinnedMessagesProps | undefined;
   terminal?: ConversationHeaderTerminal | undefined;
+  /** Dev servers and project scripts chip, shown before the terminal toggle. */
+  devServers?: JSX.Element | undefined;
   threads?: JSX.Element | undefined;
   titleSelected?: boolean | undefined;
   subagents?: number | undefined;
@@ -213,6 +215,7 @@ export function ConversationHeader(props: ConversationHeaderProps) {
             </Button>
           )}
         </Show>
+        {props.devServers}
         <Show when={props.terminal}>
           {(terminal) => (
             <IconButton

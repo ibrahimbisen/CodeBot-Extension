@@ -85,6 +85,7 @@ export { default as GitCommitHorizontal } from "lucide-solid/icons/git-commit-ho
 export { default as GitMerge } from "lucide-solid/icons/git-merge";
 export { default as GitPullRequest } from "lucide-solid/icons/git-pull-request";
 export { default as Globe2 } from "lucide-solid/icons/globe-2";
+export { default as Gpu } from "lucide-solid/icons/gpu";
 export { default as GripVertical } from "lucide-solid/icons/grip-vertical";
 export { default as Group } from "lucide-solid/icons/group";
 export { default as Hand } from "lucide-solid/icons/hand";

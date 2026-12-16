@@ -66,6 +66,11 @@ export interface SetServerHiddenInput {
   hidden: boolean;
 }
 
+export interface SetServerUsageHandoffInput {
+  serverId: string;
+  on: boolean;
+}
+
 export interface SetServerNotificationLevelInput {
   serverId: string;
   level: ServerNotificationLevel;
@@ -90,6 +95,7 @@ export interface ServerSummary {
   keyChangedAt?: number;
   thisComputer?: true;
   hidden?: boolean;
+  usageHandoff?: boolean;
   compatibility?: ServerCompatibility | null;
   issue?: ServerConnectionIssue | null;
   connectionSequence?: number;

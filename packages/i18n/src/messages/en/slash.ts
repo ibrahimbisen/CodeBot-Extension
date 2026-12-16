@@ -35,6 +35,11 @@ export const messages = defineMessages("slash", {
   "slash.resume.openFailed": "The chat did not open.",
   "slash.btw.argumentHint": "<question>",
   "slash.btw.description": "Ask a side question. The answer shows in the side panel and stays out of the chat.",
+  "slash.scripts.description":
+    "Add or change the scripts of this project. Run them from the dev servers chip in the chat header.",
+  "slash.plan.argumentHint": "[message]",
+  "slash.plan.description":
+    "Turn plan mode on or off for this chat. With a message, turn plan mode on and send the message.",
   "slash.goal.argumentHint": "<what done looks like> | stop | clear | max <turns>",
   "slash.goal.description":
     "Set a goal for this chat. The agent keeps working, turn after turn, until the goal is met or it needs you.",

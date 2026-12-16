@@ -158,6 +158,29 @@ export const messages = defineMessages("mobile.server", {
   "mobile.server.join.joining": "Joining…",
   "mobile.server.join.submit": "Join server",
   "mobile.server.hosted.restartFailed": "Could not restart the server. Try again.",
+  "mobile.server.install.option": "New server on another computer",
+  "mobile.server.install.optionHint":
+    "Run one command on a Linux computer or VPS. It installs CodeBot there and adds it to this account.",
+  "mobile.server.install.title": "New server on another computer",
+  "mobile.server.install.description":
+    "Run this command on a Linux computer or VPS that you own. It installs CodeBot and adds the server to this account.",
+  "mobile.server.install.requirements":
+    "Works on Ubuntu or Debian with systemd, on an x86-64 processor. A Mac, a Windows computer or an ARM computer cannot be added this way yet.",
+  "mobile.server.install.making": "Making a command for this account…",
+  "mobile.server.install.failed":
+    "CodeBot could not make a command. Make sure that this phone is signed in to your CodeBot account, then try again.",
+  "mobile.server.install.copy": "Copy command",
+  "mobile.server.install.copyForAgent": "Copy for an AI agent",
+  "mobile.server.install.copied": "Copied",
+  "mobile.server.install.expiresIn": "Works once. Expires in {time}.",
+  "mobile.server.install.newCommand": "New command",
+  "mobile.server.install.waiting": "Waiting for the command to run on your server…",
+  "mobile.server.install.starting": "{name} signed in. Starting the server…",
+  "mobile.server.install.connected": "{name} is connected.",
+  "mobile.server.install.expired": "This command expired. Make a new one.",
+  "mobile.server.install.open": "Open server",
+  "mobile.server.install.agentPrompt":
+    'Install CodeBot on this Linux server and sign it in to my CodeBot account.\nRun this command as root. It asks no questions and takes a few minutes:\n\n{command}\n\nIt ends with the line "CodeBot is connected to your account." and exit code 0.\nThe command works once, for 15 minutes. Do not save it anywhere.',
   "mobile.server.local.option": "New local server on the computer",
   "mobile.server.local.optionHint": "On the computer that runs {name}, with its own agents, chats and files.",
   "mobile.server.local.title": "New server",
@@ -1743,7 +1766,7 @@ export const messages = defineMessages("mobile.server", {
   "mobile.server.update.path.container":
     "On the Docker host, pull the new CodeBot image and create the container again with the same data volumes. Wait for active work to finish first. Keep the existing volumes to preserve your data.",
   "mobile.server.update.path.manual":
-    "This installation cannot replace itself. Ask the host administrator to install the compatible release from github.com/your-org/codebot/releases. Keep the existing CodeBot data.",
+    "This installation cannot replace itself. Ask the host administrator to install the compatible release from github.com/ibrahimbisen/CodeBot/releases. Keep the existing CodeBot data.",
   "mobile.server.update.path.unavailable":
     "This is a development build. Use an installed CodeBot release to check for updates.",
   "mobile.server.update.check": "Check for updates",

@@ -21,6 +21,15 @@ export function claudeCompactWindowSizes(saved: number | null): (number | null)[
   return [null, ...[...sizes].sort((a, b) => a - b)];
 }
 
+const TOKEN_UNITS: Readonly<Record<string, number>> = { "": 1, k: 1_000, m: 1_000_000 };
+
+export function parseContextLimitTokens(text: string): number | null {
+  const match = /^(\d+(?:\.\d+)?)([km]?)$/.exec(text.replace(/[\s,_]/g, "").toLowerCase());
+  if (!match) return null;
+  const tokens = Math.round(Number(match[1]) * (TOKEN_UNITS[match[2] ?? ""] ?? 1));
+  return Number.isSafeInteger(tokens) ? tokens : null;
+}
+
 export interface ClaudeCompactWindowSetting {
   tokens: number | null;
 }

@@ -1,4 +1,5 @@
 import { ProviderLogo } from "@codebot/brand";
+import { agentProviderName } from "@codebot/contracts/ipc";
 import { usagePaceRemainingPercent } from "@codebot/team-client/plan-limits";
 import { Button, Gauge, RefreshCw } from "@codebot/ui";
 import type { JSX } from "@solidjs/web";
@@ -10,6 +11,7 @@ import {
   type AccountUsageWindowRow,
   accountUsageRowKey,
   accountUsageRowLabel,
+  type ComputersUsage,
   formatUsageResetIn,
 } from "./account-usage-view";
 
@@ -24,10 +26,12 @@ export function AccountUsageDetails(props: {
   onRefresh: () => void;
   onSignIn?: ((row: AccountUsageProviderRow) => void) | undefined;
   title: JSX.Element;
+  computers?: ComputersUsage | undefined;
 }) {
   const text = useText();
   const { t } = text;
-  const empty = () => !props.loading && props.rows.length === 0;
+  const listed = () => props.rows.length > 0 || props.computers !== undefined;
+  const empty = () => !props.loading && !listed();
   const [now, setNow] = createSignal(Date.now());
   const clock = window.setInterval(() => setNow(Date.now()), RESET_CLOCK_MS);
   onCleanup(() => window.clearInterval(clock));
@@ -63,7 +67,7 @@ export function AccountUsageDetails(props: {
           <RefreshCw class={props.refreshActive ? "icon-spinning" : ""} aria-hidden="true" />
         </Button>
       </header>
-      <Show when={props.loading && props.rows.length === 0}>
+      <Show when={props.loading && !listed()}>
         <p class="account-usage-empty" role="status">
           {t("account.usage.loading")}
         </p>
@@ -73,69 +77,124 @@ export function AccountUsageDetails(props: {
           {t("account.usage.empty")}
         </p>
       </Show>
-      <Show when={props.rows.length > 0}>
+      <Show when={listed()}>
         <ul
           class={["account-usage-providers", fades.classes()]}
           aria-label={t("account.usage.providers")}
           ref={(element) => fades.bind(element)}
           onScroll={fades.measure}
         >
-          <For each={props.rows} keyed={accountUsageRowKey}>
-            {(row) => (
-              <li class="account-usage-provider" aria-label={accountUsageRowLabel(row(), text, props.loading)}>
-                <ProviderLogo provider={row().provider} class="account-usage-provider-logo" />
-                <Show
-                  when={row().windows.length > 0}
-                  fallback={
+          <Show
+            when={props.computers}
+            fallback={
+              <For each={props.rows} keyed={accountUsageRowKey}>
+                {(row) => <UsageRowItem row={row()} loading={props.loading} now={now()} onSignIn={props.onSignIn} />}
+              </For>
+            }
+          >
+            {(computers) => (
+              <>
+                <li class="account-usage-computer">{computers().thisComputer}</li>
+                <For each={props.rows} keyed={accountUsageRowKey}>
+                  {(row) => (
+                    <UsageRowItem row={row()} loading={props.loading} now={now()} onSignIn={props.onSignIn} byAccount />
+                  )}
+                </For>
+                <For each={computers().others} keyed={(group) => group.id}>
+                  {(group) => (
                     <>
-                      <span class="account-usage-provider-copy">
-                        <strong class="account-usage-provider-name">{row().name}</strong>
-                        <span class="account-usage-provider-meta">
-                          {!row().reportsUsage
-                            ? t("account.usage.providerNotReported")
-                            : props.loading
-                              ? t("account.usage.window.limit")
-                              : row().signInRequired
-                                ? t("account.usage.signInRequired")
-                                : row().readFailed
-                                  ? t("account.usage.readFailed")
-                                  : t("account.usage.notReported")}
-                        </span>
-                      </span>
-                      <strong class="account-usage-provider-remaining">
-                        {!row().reportsUsage
-                          ? t("account.usage.value.notReported")
-                          : props.loading
-                            ? t("account.usage.value.loading")
-                            : t("account.usage.value.unavailable")}
-                      </strong>
-                      <Show when={row().signInRequired && !props.loading && props.onSignIn}>
-                        {(signIn) => (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            type="button"
-                            class="account-usage-sign-in"
-                            aria-label={t("account.usage.signInTo", { name: row().name })}
-                            onClick={() => signIn()(row())}
-                          >
-                            {t("account.usage.signIn")}
-                          </Button>
-                        )}
+                      <li class="account-usage-computer">{group().name}</li>
+                      <Show
+                        when={group().rows.length > 0}
+                        fallback={
+                          <li class="account-usage-computer-note" role="status">
+                            {group().status === "loading"
+                              ? t("account.usage.loading")
+                              : group().status === "failed"
+                                ? t("account.usage.readFailed")
+                                : t("account.usage.empty")}
+                          </li>
+                        }
+                      >
+                        <For each={group().rows} keyed={accountUsageRowKey}>
+                          {(row) => <UsageRowItem row={row()} loading={false} now={now()} byAccount />}
+                        </For>
                       </Show>
                     </>
-                  }
-                >
-                  <strong class="account-usage-provider-name">{row().name}</strong>
-                  <AccountUsageWindowList windows={row().windows} now={now()} />
-                </Show>
-              </li>
+                  )}
+                </For>
+              </>
             )}
-          </For>
+          </Show>
         </ul>
       </Show>
       <Show when={props.error}>{(message) => <p class="account-usage-popover-error">{message()}</p>}</Show>
     </>
+  );
+}
+
+function UsageRowItem(props: {
+  row: AccountUsageProviderRow;
+  loading: boolean;
+  now: number;
+  onSignIn?: ((row: AccountUsageProviderRow) => void) | undefined;
+  byAccount?: boolean;
+}) {
+  const text = useText();
+  const { t } = text;
+  const name = () =>
+    props.byAccount && props.row.accountName
+      ? `${agentProviderName(props.row.provider)} · ${props.row.accountName}`
+      : props.row.name;
+  return (
+    <li class="account-usage-provider" aria-label={accountUsageRowLabel(props.row, text, props.loading)}>
+      <ProviderLogo provider={props.row.provider} class="account-usage-provider-logo" />
+      <Show
+        when={props.row.windows.length > 0}
+        fallback={
+          <>
+            <span class="account-usage-provider-copy">
+              <strong class="account-usage-provider-name">{name()}</strong>
+              <span class="account-usage-provider-meta">
+                {!props.row.reportsUsage
+                  ? t("account.usage.providerNotReported")
+                  : props.loading
+                    ? t("account.usage.window.limit")
+                    : props.row.signInRequired
+                      ? t("account.usage.signInRequired")
+                      : props.row.readFailed
+                        ? t("account.usage.readFailed")
+                        : t("account.usage.notReported")}
+              </span>
+            </span>
+            <strong class="account-usage-provider-remaining">
+              {!props.row.reportsUsage
+                ? t("account.usage.value.notReported")
+                : props.loading
+                  ? t("account.usage.value.loading")
+                  : t("account.usage.value.unavailable")}
+            </strong>
+            <Show when={props.row.signInRequired && !props.loading && props.onSignIn}>
+              {(signIn) => (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  class="account-usage-sign-in"
+                  aria-label={t("account.usage.signInTo", { name: props.row.name })}
+                  onClick={() => signIn()(props.row)}
+                >
+                  {t("account.usage.signIn")}
+                </Button>
+              )}
+            </Show>
+          </>
+        }
+      >
+        <strong class="account-usage-provider-name">{name()}</strong>
+        <AccountUsageWindowList windows={props.row.windows} now={props.now} />
+      </Show>
+    </li>
   );
 }
 

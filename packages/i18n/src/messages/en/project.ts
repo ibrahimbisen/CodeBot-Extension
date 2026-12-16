@@ -171,11 +171,19 @@ export const messages = defineMessages("project", {
   "project.settings.archiveHint": "The project leaves the list. Its chats and files stay.",
   "project.settings.restore": "Restore project",
   "project.settings.delete": "Delete project",
-  "project.settings.deleteHint": "The project, its agents and its chats are deleted. The files in the folders stay.",
+  "project.settings.deleteHint":
+    "The project goes out of CodeBot. The agents made in it and their chats are deleted. The files in the folders stay.",
   "project.settings.deleteTitle": "Delete this project?",
-  "project.settings.deleteDescription":
-    'The project "{name}", its agents and its chats are deleted. The files in the folders stay.',
+  "project.settings.deleteDescription": 'The project "{name}" goes out of CodeBot. You cannot undo this.',
+  "project.delete.agents": "The agents that were made in this project are deleted, with their chats.",
+  "project.delete.keptAgents": "The agents that you added from other places stay, with their chats.",
+  "project.delete.files": "The files in the project folders stay on your computer:",
+  "project.delete.inner": "The projects and folders in this project move to the top level of the list.",
   "project.settings.deleteConfirm": "Delete project",
+  "project.drop.agentStays":
+    '"{agent}" is an agent of the project "{project}", so it stays there. To take it out, remove it in the project settings.',
+  "project.drop.notAllowed": 'Only an admin of this server can add agents to the project "{project}".',
+  "project.drop.gone": "The agent or the project is not there anymore.",
   "project.error.load": "The projects did not load.",
   "project.error.chats": "The chats did not load.",
   "project.error.start": "The chat did not start.",

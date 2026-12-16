@@ -124,8 +124,24 @@
 }
 
 .context-meter-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--codebot-space-2);
+  row-gap: 0;
   margin-top: calc(-1 * var(--codebot-space-2));
   font-variant-numeric: tabular-nums;
+}
+
+.context-meter-limit-link {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  color: var(--codebot-accent-text);
+  font-size: inherit;
+  font-weight: var(--codebot-weight-regular);
+  line-height: inherit;
 }
 
 .context-usage-bar {

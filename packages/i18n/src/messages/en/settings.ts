@@ -102,11 +102,8 @@ export const messages = defineMessages("settings", {
     "Keep the computer awake on battery power too. The battery runs down faster.",
   "settings.restoreWorkspace.title": "Restore the last workspace on launch",
   "settings.restoreWorkspace.description": "Open the workspace and tasks from your previous session.",
-  "settings.quitGuard.title": "Hold ⌘Q to quit",
-  "settings.quitGuard.description": "Hold ⌘Q or press it twice to quit. With Never, one ⌘Q quits and stops the agents.",
-  "settings.quitGuard.working": "While agents work",
-  "settings.quitGuard.always": "Always",
-  "settings.quitGuard.never": "Never",
+  "settings.quitGuard.title": "Warn before quitting (⌘Q)",
+  "settings.quitGuard.description": "Hold ⌘Q or press it again to quit. When off, one ⌘Q quits and stops the agents.",
   "settings.externalLinks.title": "Open external links in",
   "settings.externalLinks.description":
     "Links in chats, and sign-in pages open here. With CodeBot, only links in the main window's chats with agents on this computer open in CodeBot. Other links open in the default browser.",
@@ -526,9 +523,6 @@ export const messages = defineMessages("settings", {
   "settings.profile.sessions.disconnectConfirm.description":
     "This device is signed out of your account. It must sign in again to connect.",
   "settings.updates.title": "CodeBot updates",
-  "settings.updates.track.title": "Update track",
-  "settings.updates.track.description": "Stable receives tested CodeBot releases.",
-  "settings.updates.track.stable": "Stable",
   "settings.updates.version": "Version {version}",
   "settings.updates.versionUnknown": "Unknown",
   "settings.updates.followsStable": "Updates follow the Stable track.",

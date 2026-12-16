@@ -9,6 +9,8 @@ export const messages = defineMessages("error.auth", {
   "error.auth.signInFirst": "Sign in to CodeBot first.",
   "error.auth.accountServiceNotConfigured": "Enter the address of your account service first.",
   "error.auth.accountServiceUrlInvalid": "The account service address must start with https:// and have no path.",
+  "error.auth.accountServiceAddressInvalid": "Enter only the server address, for example account.yourdomain.com.",
+  "error.auth.accountServiceNotFound": "CodeBot can't reach this server. Check the address, then try again.",
   "error.auth.accountServiceFixed":
     "The environment variable CODEBOT_AUTH_API_URL sets the account service. Remove it to change the address here.",
   "error.auth.signInFailed": "The sign-in did not finish. Try again.",

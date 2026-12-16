@@ -601,7 +601,7 @@ export const messages = defineMessages("mobile.agent", {
   "mobile.agent.home.serversFailedBody": "Check that the desktop app is running and try again.",
   "mobile.agent.home.noServers": "No servers available",
   "mobile.agent.home.noServersBody":
-    "Open CodeBot on your computer with this account, and turn on Publish this server in Server settings → Members. Or join a remote server.",
+    "Open CodeBot on your computer and sign in with this account. The computer then shows here. Or join a server with an invite link.",
   "mobile.agent.home.chooseServer": "Choose a server",
   "mobile.agent.home.openServers": "Open servers",
   "mobile.agent.home.noChatOpen": "No chat open",

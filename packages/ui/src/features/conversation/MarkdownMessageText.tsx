@@ -1304,17 +1304,58 @@ function workspaceFileTarget(value: string): string | null {
   return path;
 }
 
+function directoryContext(path: string): FileDirectoryContext | null {
+  if (sharedFileTarget(`${path}file`)) return { path, kind: "shared" };
+  return workspaceFileTarget(`${path}file`) ? { path, kind: "workspace" } : null;
+}
+
+// A folder that the text names without backticks, as in "Files are in /Users/me/CodeBot/Shared/Report/:".
+const PLAIN_FOLDER_PATTERN = /(?:^|[\s(])((?:~|[A-Za-z]:)?[/\\][^\s"'`<>()[\]]*[/\\])(?=[\s:.,;!?)]|$)/gu;
+
+function plainTextFolder(body: string): FileDirectoryContext | null {
+  const text = body.replace(/```[\s\S]*?(?:```|$)/gu, "").replace(/`[^`\r\n]*`/gu, "");
+  const folders = new Map<string, FileDirectoryContext>();
+  for (const match of text.matchAll(PLAIN_FOLDER_PATTERN)) {
+    const path = match[1] ?? "";
+    if (/^[/\\]{2}/u.test(path)) continue;
+    const context = directoryContext(path);
+    if (context) folders.set(path.replace(/[/\\]+$/u, ""), context);
+  }
+  return folders.size === 1 ? (folders.values().next().value ?? null) : null;
+}
+
 function messageFileDirectory(body: string): FileDirectoryContext | null {
   const contexts = new Map<string, FileDirectoryContext>();
   for (const match of body.matchAll(/`([^`\r\n]+[/\\])`/gu)) {
     const path = match[1]?.trim();
     if (!path) continue;
-    const shared = sharedFileTarget(`${path}file`);
-    const workspace = workspaceFileTarget(`${path}file`);
-    if (shared) contexts.set(path, { path, kind: "shared" });
-    else if (workspace) contexts.set(path, { path, kind: "workspace" });
+    const context = directoryContext(path);
+    if (context) contexts.set(path, context);
   }
-  return contexts.size === 1 ? (contexts.values().next().value ?? null) : null;
+  const folder = plainTextFolder(body);
+  if (contexts.size !== 1) return contexts.size === 0 ? folder : null;
+  const only = contexts.values().next().value ?? null;
+  if (!only || !folder || ABSOLUTE_PATH.test(only.path)) return only;
+  // A relative folder in backticks is in the folder that the text names: `Pyrolysis/` in /Users/me/Report/.
+  return directoryContext(`${joinedPath(folder.path, only.path)}/`) ?? only;
+}
+
+// Joins a folder and a relative path. The folders that end the folder and start the path are written once, so
+// `Pyrolysis/` and `Pyrolysis/index.html` give `Pyrolysis/index.html`.
+function joinedPath(folder: string, path: string): string {
+  const separator = folder.includes("\\") && !folder.includes("/") ? "\\" : "/";
+  const folderParts = folder.replace(/[/\\]+$/u, "").split(/[/\\]/u);
+  const pathParts = path
+    .replace(/^\.[/\\]/u, "")
+    .replace(/[/\\]+$/u, "")
+    .split(/[/\\]/u);
+  let overlap = Math.min(folderParts.length, pathParts.length);
+  while (overlap > 0) {
+    const ending = folderParts.slice(folderParts.length - overlap);
+    if (ending.every((part, index) => part !== "" && part === pathParts[index])) break;
+    overlap -= 1;
+  }
+  return [...folderParts, ...pathParts.slice(overlap)].join(separator);
 }
 
 const ABSOLUTE_PATH = /^(?:~[/\\]|[/\\]|[A-Za-z]:[/\\])/u;
@@ -1339,12 +1380,9 @@ function mentionedFileTarget(
     return workspace ? { path: workspace, kind: "workspace" } : null;
   }
   if (!directory) return { path, kind: "workspace" };
-  const separator = directory.path.includes("\\") && !directory.path.includes("/") ? "\\" : "/";
-  return {
-    path: `${directory.path.replace(/[/\\]+$/u, "")}${separator}${path}`,
-    kind: directory.kind,
-    asWritten: path,
-  };
+  const joined = joinedPath(directory.path, path);
+  if (joined === path) return { path, kind: "workspace" };
+  return { path: joined, kind: sharedFileTarget(joined) ? "shared" : directory.kind, asWritten: path };
 }
 
 const IMAGE_FILE_PATTERN = /\.(?:avif|gif|jpe?g|png|svg|webp)$/iu;

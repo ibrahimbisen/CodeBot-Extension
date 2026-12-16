@@ -22,6 +22,7 @@ import {
   type HiddenServer,
   HiddenServerFolderItem,
   ServerMark,
+  serverPlaceLabel,
   serverStatusLabels,
 } from "./ServerRail";
 
@@ -203,7 +204,11 @@ export function ServerMenu(props: ServerMenuProps) {
                     <DropdownMenu.Sub>
                       <DropdownMenu.SubTrigger
                         class="server-menu-row"
-                        aria-label={[server().name, ...serverStatusLabels(server(), t)].join(", ")}
+                        aria-label={[
+                          server().name,
+                          serverPlaceLabel(server(), t),
+                          ...serverStatusLabels(server(), t),
+                        ].join(", ")}
                         aria-current={server().active ? "true" : undefined}
                         data-cuelume-navigate=""
                         onClick={() => selectServer(server())}
@@ -213,7 +218,15 @@ export function ServerMenu(props: ServerMenuProps) {
                         <span class="server-menu-mark" aria-hidden="true">
                           <ServerMark server={server()} />
                         </span>
-                        <span class="server-menu-name">{server().name}</span>
+                        <span class="server-menu-text">
+                          <span class="server-menu-name">{server().name}</span>
+                          <span
+                            class="server-menu-place"
+                            data-state={server().kind === "local" ? "local" : server().state}
+                          >
+                            {serverPlaceLabel(server(), t)}
+                          </span>
+                        </span>
                         <Show when={server().notificationsMuted}>
                           <BellOff class="server-menu-muted size-3" aria-hidden="true" />
                         </Show>

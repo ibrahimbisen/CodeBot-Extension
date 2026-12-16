@@ -163,7 +163,7 @@ export const messages = defineMessages("mcp", {
   "mcp.claude.shadowed": "Another Claude Code scope has a server with this name. Claude chats use that server.",
   "mcp.claude.notApproved": "Not approved in Claude Code for this project. It stays off until you turn it on.",
   "mcp.claude.import": "Import into the app",
-  "mcp.claude.importDisabled": "This server has secret values. Add it by hand to keep them in the app.",
+  "mcp.claude.importDisabled": "The app cannot connect to this type of MCP server. Add it by hand.",
   "mcp.claude.imported": "{name} is now an app MCP server.",
   "mcp.claude.secret": "{key}: hidden",
   "mcp.panel.callbackUrlRelayed":

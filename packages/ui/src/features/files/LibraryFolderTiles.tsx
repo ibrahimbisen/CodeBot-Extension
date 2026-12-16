@@ -25,6 +25,8 @@ interface LibraryFolderTilesProps {
   folderCount: (folderId: string) => number;
   peek: (folderId: string) => readonly StoredFileRow[];
   pictureUrl: (file: StoredFileRow) => string | null;
+  /** Draws the art of a folder card in place of `peek`: `.library-folder-card-sheet` children fan out like the peek. */
+  art?: ((folderId: string) => JSX.Element) | undefined;
   newTarget: LibraryNewFolderTarget | null;
   newMark: (agentId: string, parentId: string | undefined) => "into" | undefined;
   dropMark: (agentId: string, folderId: string | null) => LibraryDropMark | undefined;
@@ -32,7 +34,8 @@ interface LibraryFolderTilesProps {
   dropOff: (agentId: string, folderId: string) => "" | undefined;
   landed: (agentId: string, folderId: string) => "" | undefined;
   renaming: string | null;
-  isFavorite: (key: string) => boolean;
+  isFavorite?: ((key: string) => boolean) | undefined;
+  countLabel?: ((count: number) => string) | undefined;
   canCreate: boolean;
   canOrganize: (agentId: string) => boolean;
   onGo: (folder: LibraryFolder) => void;
@@ -41,7 +44,7 @@ interface LibraryFolderTilesProps {
   onCommitName: (folderId: string, name: string) => void;
   onCancelName: (folderId: string) => void;
   onDelete: (folder: LibraryFolder) => void;
-  onToggleFavorite: (key: string) => void;
+  onToggleFavorite?: ((key: string) => void) | undefined;
 }
 
 const PEEK = 3;
@@ -79,7 +82,7 @@ function FolderCard(props: { tiles: LibraryFolderTilesProps; folder: LibraryFold
     const files = tiles().fileCount(props.folder.id);
     const folders = tiles().folderCount(props.folder.id);
     const parts: string[] = [];
-    if (files > 0) parts.push(t("files.count", { count: files }));
+    if (files > 0) parts.push(tiles().countLabel?.(files) ?? t("files.count", { count: files }));
     if (folders > 0) parts.push(t("files.folder.count", { count: folders }));
     return parts.length > 0 ? parts.join(" · ") : t("files.folder.empty");
   };
@@ -87,9 +90,16 @@ function FolderCard(props: { tiles: LibraryFolderTilesProps; folder: LibraryFold
   const front = (name: () => JSX.Element) => (
     <>
       <span class="library-folder-card-art" aria-hidden="true">
-        <For each={peek()} keyed={(file) => file.id}>
-          {(file) => <PeekFile file={file()} pictureUrl={tiles().pictureUrl} />}
-        </For>
+        <Show
+          when={tiles().art}
+          fallback={
+            <For each={peek()} keyed={(file) => file.id}>
+              {(file) => <PeekFile file={file()} pictureUrl={tiles().pictureUrl} />}
+            </For>
+          }
+        >
+          {(art) => art()(props.folder.id)}
+        </Show>
       </span>
       <span class="library-folder-card-front">
         <span class="library-folder-card-text">
@@ -136,10 +146,12 @@ function FolderCard(props: { tiles: LibraryFolderTilesProps; folder: LibraryFold
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
                 <DropdownMenu.Content>
-                  <FavoriteMenuItem
-                    favorite={tiles().isFavorite(props.folder.id)}
-                    onSelect={() => tiles().onToggleFavorite(props.folder.id)}
-                  />
+                  <Show when={tiles().isFavorite && tiles().onToggleFavorite}>
+                    <FavoriteMenuItem
+                      favorite={tiles().isFavorite?.(props.folder.id) ?? false}
+                      onSelect={() => tiles().onToggleFavorite?.(props.folder.id)}
+                    />
+                  </Show>
                   <Show when={organizes()}>
                     <Show when={tiles().canCreate && canHoldFolder(tiles().allFolders, props.folder.id)}>
                       <DropdownMenu.Item onSelect={() => tiles().onNewFolder(props.folder)}>

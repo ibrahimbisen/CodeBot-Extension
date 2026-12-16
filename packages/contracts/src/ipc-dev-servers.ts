@@ -6,6 +6,7 @@ export const DEV_SERVER_LIMITS = {
   name: 80,
   command: 4_000,
   path: 4_096,
+  pagePath: 2_000,
   ports: 64,
   scripts: 30,
   scriptId: 64,
@@ -27,6 +28,8 @@ export interface DevServer {
   exitCode: number | null;
   agentId: string | null;
   scriptId: string | null;
+  /** The page that the open button opens, such as `/server-plan/`. A missing or `null` value is `/`. */
+  path?: string | null;
 }
 
 export interface DevServerFolder {
@@ -42,6 +45,11 @@ export interface StartDevServerInput {
 
 export interface DevServerRef {
   id: string;
+}
+
+export interface SetDevServerPathInput extends DevServerRef {
+  /** The page, such as `/server-plan/` or `server-plan/index.html`. An empty text is `/`. */
+  path: string;
 }
 
 export interface DevServerLogsInput extends DevServerRef {
@@ -111,7 +119,8 @@ export function isDevServer(value: unknown): value is DevServer {
     integerInRange(value.startedAt, 0, Number.MAX_SAFE_INTEGER) &&
     isNullableInteger(value.exitCode) &&
     isNullableText(value.agentId, DEV_SERVER_LIMITS.id) &&
-    isNullableText(value.scriptId, DEV_SERVER_LIMITS.scriptId)
+    isNullableText(value.scriptId, DEV_SERVER_LIMITS.scriptId) &&
+    (value.path === undefined || isNullableText(value.path, DEV_SERVER_LIMITS.pagePath * 4))
   );
 }
 
@@ -151,6 +160,14 @@ export function isStartDevServerInput(value: unknown): value is StartDevServerIn
 
 export function isDevServerRef(value: unknown): value is DevServerRef {
   return isDynamicRecord(value) && isId(value.id, DEV_SERVER_LIMITS.id);
+}
+
+export function isSetDevServerPathInput(value: unknown): value is SetDevServerPathInput {
+  return (
+    isDynamicRecord(value) &&
+    isId(value.id, DEV_SERVER_LIMITS.id) &&
+    isBoundedString(value.path, DEV_SERVER_LIMITS.pagePath)
+  );
 }
 
 export function isDevServerLogsInput(value: unknown): value is DevServerLogsInput {

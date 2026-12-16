@@ -209,7 +209,11 @@ export function CodeBlock(props: {
   );
 
   return (
-    <section class="message-code-block" aria-label={t("chat.code.blockLabel", { language: languageLabel() })}>
+    <section
+      class="message-code-block"
+      aria-label={t("chat.code.blockLabel", { language: languageLabel() })}
+      data-unfolded={folds() && unfolded() ? "" : undefined}
+    >
       <header class="message-code-header">
         <div class="message-code-heading">
           <Show when={props.block.filename}>

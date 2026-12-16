@@ -27,6 +27,7 @@ assert.ok(agentArgument, "Pass --agent=<agent id> of a host agent whose provider
 assert.ok(authApi, "Pass --auth-api=<url> from the dev stack log.");
 const agentId: string = agentArgument;
 const email = argument("email") ?? "codebot-dev-host@example.com";
+const password = argument("password") ?? "codebot-dev-password-1";
 const browserExecutable = argument("browser-executable");
 const run = crypto.randomUUID().slice(0, 6);
 const chatText = `Reply with the single word ready. Do not use tools. Extension ${run}.`;
@@ -175,8 +176,7 @@ interface Report {
   agentId: string;
   extensionId?: string;
   signIn?: {
-    invalidExtensionRefused: boolean;
-    cancelShown: boolean;
+    formShown: boolean;
     homeShowsServer: boolean;
     homeShowsAgent: boolean;
   };
@@ -357,70 +357,38 @@ try {
     return found.name;
   }, agentId);
 
-  const web = await context.newPage();
-  web.on("pageerror", (error) => report.pageErrors.push(error.stack ?? error.message));
-  await web.goto(`${authApi}/app`);
-  await web.getByRole("textbox", { name: english("account.login.email") }).fill(email);
-  await web.getByRole("button", { name: english("account.login.sendCode") }).click();
-  const codeLine = web.getByText(/^Development code: /);
-  await codeLine.waitFor({ timeout: UI_WAIT_MS });
-  const code = (await codeLine.textContent())?.replace(/^Development code: /, "").replace(/[^A-Za-z0-9]/g, "");
-  assert.ok(code && code.length === 8, "The web app shows no development code.");
-  await web.keyboard.type(code);
-  await web.waitForFunction(() => !document.querySelector(".account-login-screen"), null, { timeout: 60_000 });
-  const refused = await web.evaluate(async () => {
-    const response = await fetch("/api/browser/extension/code", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-CodeBot-Browser": "1" },
-      body: JSON.stringify({ extensionId: "not-an-extension", clientChallenge: "A".repeat(43) }),
-    });
-    const body = await response.json();
-    return { status: response.status, code: body?.error?.code };
-  });
-  assert.deepEqual(refused, { status: 403, code: "browser_extension_not_allowed" }, "A bad extension id got a code.");
-  await web.close();
-
   const page = await context.newPage();
   panel = page;
   page.on("pageerror", (error) => report.pageErrors.push(error.stack ?? error.message));
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
-  const signInButton = page.getByRole("button", { name: english("extension.signIn.withWeb") });
-  const signInAddresses: string[] = [];
-  context.on("page", (opened) => signInAddresses.push(`page: ${opened.url()}`));
-  async function answerSignIn(choice: string): Promise<void> {
-    const opened = context.waitForEvent("page", {
-      predicate: (candidate) => candidate.url().includes("extension=") && !candidate.url().includes("silent=1"),
-      timeout: UI_WAIT_MS,
-    });
-    await signInButton.click();
-    const window = await opened;
-    window.on("pageerror", (error) => report.pageErrors.push(error.stack ?? error.message));
-    window.on("framenavigated", (frame) => {
-      if (frame === window.mainFrame()) signInAddresses.push(`${choice}: ${frame.url()}`);
-    });
-    signInAddresses.push(`${choice} opened: ${window.url()}`);
-    await window.getByRole("heading", { name: english("webClient.extension.title") }).waitFor({ timeout: 60_000 });
-    await window.waitForFunction(() => !document.querySelector(".app-loading"), null, { timeout: 60_000 });
-    await shot(window, choice === "allow" ? "0-allow" : "0-cancel").catch((error: unknown) => {
-      throw new Error(`The sign-in window changed: ${signInAddresses.join(" | ")}`, { cause: error });
-    });
-    await window
-      .getByRole("button", {
-        name: choice === "allow" ? english("webClient.extension.allow") : english("common.cancel"),
-      })
-      .click();
+  const emailField = page.getByRole("textbox", { name: english("account.password.email") });
+  // The extension shows the email and password form of the Mac app. A new account is made when the sign-in is refused.
+  async function signInWithPassword(target: Page): Promise<void> {
+    const form = target.getByRole("textbox", { name: english("account.password.email") });
+    const home = target.getByRole("button", { name: english("extension.home.serverMenu") });
+    await form.fill(email);
+    await target.getByLabel(english("account.password.password"), { exact: true }).fill(password);
+    await target.getByRole("button", { name: english("account.password.submit") }).click();
+    const signedIn = await home.waitFor({ timeout: 15_000 }).then(
+      () => true,
+      () => false,
+    );
+    if (signedIn) return;
+    await target.getByRole("button", { name: english("account.password.toCreate") }).click();
+    await form.fill(email);
+    await target.getByLabel(english("account.password.password"), { exact: true }).fill(password);
+    await target.getByLabel(english("account.password.passwordAgain"), { exact: true }).fill(password);
+    await target.getByRole("button", { name: english("account.password.submitCreate") }).click();
   }
-  await signInButton.waitFor({ timeout: UI_WAIT_MS });
+  await emailField.waitFor({ timeout: UI_WAIT_MS });
   await shot(page, "0-sign-in");
-  await answerSignIn("cancel");
-  await page.getByText(english("extension.signIn.cancelled")).waitFor({ timeout: UI_WAIT_MS });
-  await answerSignIn("allow");
+  await signInWithPassword(page);
   const serverTitle = page.getByRole("button", { name: english("extension.home.serverMenu") });
   await serverTitle.waitFor({ timeout: 60_000 });
   const hostName = ((await serverTitle.textContent()) ?? "").trim();
   const agentButton = page.getByRole("button", { name: new RegExp(`^${literal(agentName)}\\b`) }).first();
   await agentButton.waitFor({ timeout: UI_WAIT_MS });
-  report.signIn = { invalidExtensionRefused: true, cancelShown: true, homeShowsServer: true, homeShowsAgent: true };
+  report.signIn = { formShown: true, homeShowsServer: true, homeShowsAgent: true };
   await worker.evaluate(`(async () => {
     const session = (await chrome.storage.local.get("codebot.session.v1"))["codebot.session.v1"];
     const response = await fetch(${JSON.stringify(`${authApi}/v1/me/analytics`)}, {
@@ -972,7 +940,7 @@ try {
   await toHome(page);
   await serverTitle.click();
   await page.getByRole("menuitem", { name: english("extension.home.signOut") }).click();
-  await signInButton.waitFor({ timeout: UI_WAIT_MS });
+  await emailField.waitFor({ timeout: UI_WAIT_MS });
   const signedOut = await capturedEvent(
     (event) => event.name === "account_sign_out" && captured.indexOf(event) > captured.indexOf(optOut),
     "account_sign_out after the opt-out",
@@ -980,10 +948,10 @@ try {
   const windows: string[] = [];
   const seeWindow = (opened: Page) => windows.push(opened.url());
   context.on("page", seeWindow);
-  await signInButton.click();
+  await signInWithPassword(page);
   await serverTitle.waitFor({ timeout: 60_000 });
   context.off("page", seeWindow);
-  const askedPerson = windows.some((url) => url.includes("extension=") && !url.includes("silent=1"));
+  const askedPerson = windows.length > 0;
   report.silentSignIn = { signedIn: true, noWindow: !askedPerson };
   await shot(page, "9b-signed-in-again");
   assert.ok(!askedPerson, `The second sign-in opened the sign-in window: ${windows.join(", ")}`);
@@ -1061,7 +1029,7 @@ try {
   await reopenedServer.waitFor({ timeout: 60_000 });
   await reopenedServer.click();
   await reopened.getByRole("menuitem", { name: english("extension.home.signOut") }).click();
-  await reopened.getByRole("button", { name: english("extension.signIn.withWeb") }).waitFor({ timeout: UI_WAIT_MS });
+  await reopened.getByRole("textbox", { name: english("account.password.email") }).waitFor({ timeout: UI_WAIT_MS });
   report.signOut = { signInShown: true };
 
   const tracks = captured.filter((event) => event.type === "track");
